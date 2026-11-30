@@ -42,10 +42,8 @@ export class Dropdown extends flowbiteDropdown {
     this.containerEl = target.parentElement || this._createContainer();
     if (changeHandler) this.changeHandler = changeHandler.bind(this.bindSelect);
 
-    //如果建立時select有預設value就用它，沒有的話就先用第一個li
-    this.optValuePair = this.getMatchValue(
-      this.bindSelect.options[this.bindSelect.selectedIndex].text
-    ); //key-value pair Object
+    //如果建立時select有預設value就用它，沒有的話就先用第一個li；沒有任何選項時為空值
+    this.optValuePair = this._getSelectedPair(); //key-value pair Object
 
     //如果有開啟綁定篩選功能
     //預設傳入<input>設定readonly，但如果有開啟filter功能，則移除
@@ -279,23 +277,25 @@ export class Dropdown extends flowbiteDropdown {
     return match;
   }
 
+  //內部控制-取得目前<select/>選中項目的key-value pair，沒有任何選項時回傳空值(不選擇任何選項)
+  _getSelectedPair() {
+    const selectedOpt = this.bindSelect.options[this.bindSelect.selectedIndex];
+    if (!selectedOpt) return { value: "", text: "" };
+    return (
+      this.getMatchValue(swipeValue(selectedOpt.textContent)) || {
+        value: "",
+        text: "",
+      }
+    );
+  }
+
   //更新value成預設第一項(或是既有selected option值)
   updateValue() {
-    let selectIndex = this.bindSelect.selectedIndex;
-    // 如果第一筆是空("")的，就選第二筆
-    //if (
-    //  this.bindSelect.options[selectIndex] &&
-    //  this.bindSelect.options[selectIndex].value.trim() === "" &&
-    //  this.bindSelect.options.length > 1
-    //) {
-    //  selectIndex = 1;
-    //}
-    let currentSelectedText = swipeValue(
-      this.bindSelect.options[selectIndex].textContent
-    );
-
-    this.optValuePair = this.getMatchValue(currentSelectedText);
-    console.log("after update:", this.optValuePair);
+    // 沒有任何<li>時，清空<select/>的選取(不選擇任何選項)
+    if (!this._targetEl.querySelector("li")) {
+      this.bindSelect.selectedIndex = -1;
+    }
+    this.optValuePair = this._getSelectedPair();
     this._triggerEl.value = this.optValuePair.text;
   }
 }
