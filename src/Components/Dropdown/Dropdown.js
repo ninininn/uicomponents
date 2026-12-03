@@ -116,7 +116,7 @@ export class Dropdown extends flowbiteDropdown {
     //0826 如果有傳入<select/>的change監聽器
     if (this.changeHandler)
       this.bindSelect.addEventListener("change", this.changeHandler);
-    this._targetEl.addEventListener("pointerdown", (event) => {
+    this._targetEl.addEventListener("click", (event) => {
       event.stopPropagation();
       let updateValue = event.target.textContent;
       this._triggerEl.value = updateValue;
