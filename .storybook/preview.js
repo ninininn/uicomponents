@@ -33,7 +33,7 @@ const preview = {
       page: DocumentationTemplate,
       codePanel: true,
       toc: { disable: false, title: 'Reference', headingSelector: 'h1, h2, h3' },
-      theme: themes.dark,
+      // theme: themes.dark,
       source: {
         transform: async (source) => {
           try {
