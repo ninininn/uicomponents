@@ -1,5 +1,5 @@
 import { BasicInfoCard } from "../Cards";
-import { Dropdown } from "../../Dropdown/Dropdown";
+import { Select } from "../../Select/Select";
 
 export const createCards = ({
   blockId,
@@ -17,7 +17,7 @@ export const createCards = ({
   btngroupClass,
   ...args
 }) => {
-  const drop_component = new Dropdown("ex_drop", [
+  const select_component = new Select("ex_select", [
     { value: 1, text: "One" },
     { value: 2, text: "Two" },
     { value: 3, text: "Three" },
@@ -43,7 +43,7 @@ export const createCards = ({
     {
       blockclass: ["mt-3"],
       label: "配合其他元件作為customInner :",
-      customInner: drop_component.containerEl,
+      customInner: select_component.containerEl,
     },
     {
       btn: [

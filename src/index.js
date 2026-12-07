@@ -4,6 +4,7 @@ import { Exporter } from "./Utils/Exporter";
 import { Printer } from "./Utils/Printer";
 import { Checkbox } from "./Components/Checkbox/Checkbox";
 import { Dropdown } from "./Components/Dropdown/Dropdown";
+import { Select } from "./Components/Select/Select";
 import { ColorPicker } from "./Components/ColorPicker/ColorPicker";
 import { Notification } from "./Components/Notification/Notification";
 import { Slider } from "./Components/Slider/Slider";
@@ -25,6 +26,7 @@ const UIcompos = {
   palette: Palette,
   table: Table,
   checkbox: Checkbox,
+  select: Select,
   dropdown: Dropdown,
   notification: Notification,
   slider: Slider,
@@ -35,4 +37,4 @@ const UIcompos = {
   tabs: Tabs
 };
 
-export { UIcompos as default, Checkbox, Dropdown, Table, Slider, Notification, ColorPicker, BasicInfoCard, DraggableItem, Tabs, Palette, Dom, tools, BaseComponent, createSignal, createEffect, computed };
+export { UIcompos as default, Checkbox, Select, Dropdown, Table, Slider, Notification, ColorPicker, BasicInfoCard, DraggableItem, Tabs, Palette, Dom, tools, BaseComponent, createSignal, createEffect, computed };

@@ -1,8 +1,29 @@
 # Changelog
 
 本專案的所有重要變更都會記錄在此檔案。
+## [2.0.0] - 2026-12-07
 
-## [Unreleased]
+### ⚠️ Breaking changes
+
+- 原先 Dropdown 元件正式改為 Select 元件，下拉選單請改用 `Select`（API 與舊 Dropdown 相同）。
+- `Dropdown` 重新設計為點擊觸發的浮動小容器，改為繼承 `BaseComponent`（不再繼承 Flowbite），舊 API（`renderDropdownChildren`、`updateValue` 等）全部移除。
+- `Dropdown.css` 中舊的 `.dropdown-item`、`.dropdown-input` 樣式已移除，請改用 `Select` 對應的 `.select-item`、`.select-input`。
+
+### 新增
+
+- Dropdown：`new Dropdown(trigger?, options)`
+  - `placement`（top / bottom / left / right）與 `align`（start / center / end）
+  - 開關時有淡入 + 朝方向位移的漸變動畫，可用 `duration` 調整，支援 `prefers-reduced-motion`
+  - `content`（Node 或純文字）與 `items` 選項清單可同時使用
+  - 點擊外部、Esc 關閉；方向鍵切換選項；`aria-expanded` 等無障礙屬性
+  - 方法：`show()`、`hide()`、`toggle()`、`setContent()`、`setItems()`、`setPlacement()`、`destroy()`
+- 安全性：Dropdown 不使用 `innerHTML`，string 內容一律以純文字顯示，icon 網址僅允許 http(s)、相對路徑與點陣圖 data URL。
+
+## [1.2.0] - 2026-12-07
+- 用以表示下拉清單的 Dropdown 元件改用 Select 元件替代，後續版本將完全改用 Select 元件作為下拉清單。
+
+## [1.1.0] - 2026-12-04
+- 修正 Dropdown 元件在托拉選單內 scrollbar 時會觸發 pointerdown 帶入值的問題。
 
 ## [1.0.7] - 2026-11-30
 

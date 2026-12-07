@@ -10,12 +10,13 @@ import {
 <Meta isTemplate title="How to use Dropdown" />
 
 <Title />
-適用 : 下拉選單項目；繼承自 Flowbite `Dropdown` 元件
+適用 : 點擊 trigger 後，在上 / 下 / 左 / 右顯示的浮動小容器（選單、說明、操作面板等）；繼承自 `BaseComponent`。
+
+> 2.0.0 起，原本作為下拉選單的 Dropdown 已改名為 **Select**，下拉選單請改用 `Select` 元件。
 
 <Primary />
 
 # Controls
-這邊僅列出幾項可設定參數值，內部屬性請參考**properties內部屬性**區塊。
 
 <Controls />
 
@@ -23,264 +24,97 @@ import {
 
 # Usage API
 
-初始化 Dropdown 元件，帶入 `target`、`trigger`、`options` 等參數，並設定內部屬性
-
 ```javascript
-new Dropdown(target, trigger, (bindFilteroption = {}), changeHandler);
+// 1) 綁定既有的按鈕
+const dropdown = new Dropdown(document.querySelector("#more-btn"), options);
+
+// 2) 不傳 trigger，自動建立 <button>（文字取 options.label）
+const dropdown = new Dropdown(options);
+container.appendChild(dropdown.el);
 ```
 
-> ### Initial 初始化
->
-> 使用 Dropdown 元件時，初始化方式可以分為兩種 : (主要差異在target及trigger帶入的值)
-
-- **有已知節點** : 帶入已知 DOM 節點
-  已經有靜態節點或是可以抓取到的DOM節點時，直接作為參數帶入綁定
-
-  ```javascript
-  let container = createElement("div");
-  container.innerHTML = `
-          <h3 class="input-label">title</h3>
-          <label class="label input-label">
-              <input type="text" class="dropdown-input" />
-          </label>
-          <ul id="test_dropdown" class="dropdown-item"></ul>
-          <select id="test" class="select dropdown-select">
-              <option value="a">A</option>
-              <option value="b">B</option>
-              <option value="c">C</option>
-          </select>
-    `;
-
-  // container is the exist node
-  let target = document.getElementById("test_dropdown");
-  let trigger = target.previousSilblingElement.querySelector(".dropdown-input");
-
-  let dropdownInstance = new Dropdown(target, trigger);
-  ```  
-<br/>
-
-- **target 直接帶入要自訂id、trigger 則帶入要渲染的選項`selectOptions`陣列**
-
-  ```javascript
-  const selectOptions = [
-    { value: 1, text: "One" },
-    { value: 2, text: "Two" },
-  ];
-  let dropdownInstance = new Dropdown("test_2", selectOptions);
-  ```
-
-<br/>
+- 傳入的 trigger 若已在 DOM 中，元件會在原位置建立 `.dropdown` wrapper 並把 trigger 移入。
+- `content` 與 `items` 可同時使用：content 在上、items 清單在下。
 
 > ### parameters 參數設定
-
- - <span className="sb-unstyled font-black">target</span>
-   <span className="sb-unstyled data-type element">HTMLElement</span>
-    ```html
-    <!-- 基本下拉選單結構 -->
-    <h3 class="input-label">title</h3>
-    <label class="label input-label">
-      <input type="text" class="dropdown-input" />
-    </label>
-    <ul id="example_dropdown" class="dropdown-item"></ul>
-    <select id="example" class="select dropdown-select"></select>
-    ```
-<br/>
-
- - <span className="sb-unstyled font-black">trigger</span>
-   <span className="sb-unstyled data-type element">HTMLElement</span>
-   <span> | </span>
-   <span className="sb-unstyled data-type arr">Array</span>  
-   trigger 可以是HTMLElement，或是把要設定的選項物件以陣列形式傳入 :  
-
-    ```javascript 
-    const selectOptions=[
-      {value:"a",text:"A"},
-      {value:"b",text:"B"},
-      {value:"c",text:"C"},
-    ];
-    ```
-<br/>
-
- - <span className="sb-unstyled font-black">changeHandler</span>
-   <span className="sb-unstyled data-type">function</span>
-
-    作為 onChange 事件函式使用，會綁定到`<select>`元素身上
-
-    ```javascript
-    function testChange() {
-      let value = this.value;
-      console.log("value:", value);
-    }
-
-    // trigger change event anywhere
-    // value: "A"
-    ```
-<br/>
-
- - <span className="sb-unstyled font-black">bindFilteroption</span>
-   <span className="sb-unstyled data-type">object</span>
-
-    ```javascript
-    //基本 filtHandler 函式，為打字過濾篩選效果
-    function filtItem() {
-      let inputValue = this.value;
-      let ownli = this.parentNode.parentNode.querySelectorAll(".dropdown-item li");
-      ownli.forEach((li) => {
-        li.textContent.includes(inputValue)
-          ? li.classList.remove("hidden")
-          : li.classList.add("hidden");
-      });
-    }
-
-    const bindFilteroption = { filter: true, filterHandler: filtItem };
-
-    let instance = new Dropdown(target, trigger, filtOption);
-    ```
-
-<br/>
-> ### properties 內部屬性
-> <span className="sb-unstyled data-type readonly">Read-only</span><span className="sb-unstyled">可以操作的屬性皆須使用methods來更改</span>
 
 <div className="sb-unstyled table-container overflow-hidden">
   <table className="sb-unstyled table-content">
     <thead>
-      <tr className="text-center">
-        <td>property</td>
-        <td>default</td>
-        <td>type</td>
-        <td>descriptions</td>
-      </tr>
+      <tr className="text-center"><td>option</td><td>default</td><td>type</td><td>descriptions</td></tr>
     </thead>
     <tbody>
-      <tr>
-        <td className="font-bold">UItype</td>
-        <td>Dropdown</td>
-        <td>string</td>
-        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-      </tr>
-      <tr>
-        <td className="font-bold">bindSelect</td>
-        <td>`<select>`</td>
-        <td>HTMLElement</td>
-        <td>該下拉選單綁定的`<select>`節點元素</td>
-      </tr>
-      <tr>
-        <td className="font-bold">dropdownChildren</td>
-        <td>[]</td>
-        <td>HTMLCollection</td>
-        <td>紀錄目前`<ul>`內所有子節點</td>
-      </tr>
-      <tr>
-        <td className="font-bold">optValuePair</td>
-        <td>null</td>
-        <td>Object</td>
-        <td>
-          紀錄每個選項的 value-text 對應值物件；value 為`<option>`的value值、text 則為`<option>`的節點文字
-        </td>
-      </tr>
-      <tr>
-        <td className="font-bold">ifAll</td>
-        <td>null</td>
-        <td>Boolean</td>
-        <td>如果原始靜態html的預設值是不拘/全部/全縣，才會加入這個屬性</td>
-      </tr>
-      <tr>
-        <td className="font-bold">containerEl</td>
-        <td>`<div>`</td>
-        <td>HTMLElement</td>
-        <td>預設會去抓target的parentElement，如果傳入的參數不是DOM節點，會在生成時建立一個`<div>`並包覆所有子節點作為parentElement</td>
-      </tr>
+      <tr><td className="font-bold">label</td><td>"選單"</td><td>string</td><td>自動建立 trigger 時的按鈕文字</td></tr>
+      <tr><td className="font-bold">placement</td><td>"bottom"</td><td>string</td><td>`top` | `bottom` | `left` | `right`</td></tr>
+      <tr><td className="font-bold">align</td><td>"start"</td><td>string</td><td>`start` | `center` | `end`</td></tr>
+      <tr><td className="font-bold">offset</td><td>8</td><td>number</td><td>trigger 與容器間距（px）</td></tr>
+      <tr><td className="font-bold">duration</td><td>150</td><td>number</td><td>開關動畫時間（ms）</td></tr>
+      <tr><td className="font-bold">content</td><td>null</td><td>Node | string</td><td>自訂內容；string 一律以純文字顯示</td></tr>
+      <tr><td className="font-bold">items</td><td>null</td><td>Array</td><td>`[{ text, value, icon, disabled, handler(e, item) }]`</td></tr>
+      <tr><td className="font-bold">closeOnSelect</td><td>true</td><td>boolean</td><td>點擊選項後自動關閉</td></tr>
+      <tr><td className="font-bold">closeOnOutside</td><td>true</td><td>boolean</td><td>點擊元件外部時關閉</td></tr>
+      <tr><td className="font-bold">closeOnEsc</td><td>true</td><td>boolean</td><td>按 Esc 關閉並 focus 回 trigger</td></tr>
+      <tr><td className="font-bold">theme</td><td>var(--color-primary-500)</td><td>string</td><td>主題色（focus 外框）</td></tr>
+      <tr><td className="font-bold">onShow / onHide</td><td>null</td><td>function</td><td>開啟 / 關閉時呼叫，`this` 為元件 instance</td></tr>
+      <tr><td className="font-bold">onSelect</td><td>null</td><td>function</td><td>`(item, event)`，點擊選項時呼叫</td></tr>
     </tbody>
   </table>
 </div>
 
-<br/>
+```javascript
+const dropdown = new Dropdown({
+  label: "操作",
+  placement: "right",
+  align: "center",
+  items: [
+    { text: "編輯", value: "edit", handler: (e, item) => console.log(item.value) },
+    { text: "刪除", value: "delete", icon: "/delete.svg" },
+    { text: "封存", value: "archive", disabled: true },
+  ],
+  onSelect(item) {
+    console.log("selected:", item.value);
+  },
+});
+```
+
+> ### 安全性（XSS）
+
+元件內部**不使用 `innerHTML`**，所有傳入資料都以安全方式寫入 DOM：
+
+- `content` 為 string 時一律以 `textContent` 寫入；需要富內容請自行用 DOM API 建立 `Node` 後傳入。
+- `items[].text`、`label` 一律以純文字顯示。
+- `items[].icon` 可傳入 `HTMLElement`，或圖片網址字串；字串只接受 `http(s)`、相對路徑與 `data:image/(png|jpeg|gif|webp)`，其他（如 `javascript:`、`data:image/svg+xml`）會被略過。
+- `placement`、`align` 只接受白名單值，否則回到預設值。
+
+```javascript
+// ✅ 安全：自行建立節點
+const p = document.createElement("p");
+p.textContent = userInput;
+dropdown.setContent(p);
+
+// ✅ 也安全：string 會以純文字顯示，不會被解析成 HTML
+dropdown.setContent(userInput);
+```
 
 > ### methods 方法
-> 提供外部控制方法調整內部屬性值
 
-  <p className="sb-unstyled font-bold text-yellow-500">Quick reference</p>
-  <div className="sb-unstyled table-container overflow-hidden">
-    <table className="sb-unstyled table-content">
-      <thead>
-        <tr className="text-center">
-          <td>methods</td><td>descriptions</td><td>inherit</td>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td className="font-bold">`.show()`</td><td>顯示綁定的下拉選單</td><td>`flowbiteDropdown`</td></tr>
-        <tr><td className="font-bold">`.hide()`</td><td>隱藏綁定的下拉選單</td><td>`flowbiteDropdown`</td></tr>
-        <tr><td className="font-bold">`.toggle()`</td><td>切換綁定的下拉選單顯示與否</td><td>`flowbiteDropdown`</td></tr>
-        <tr><td>`.el`</td><td>回傳該元件渲染的 DOM 節點元素</td><td>`BaseComponent`</td></tr>
-        <tr><td>`.getdropDownInstance()`</td><td>回傳該元件instance object</td></tr>
-        <tr><td>`.getDropdownChildren()`</td><td>回傳 `dropdownChildren` 屬性</td></tr>
-        <tr><td>`.getTargetDropdown()`</td><td>回傳 `<ul>` 節點</td></tr>
-        <tr><td>`.getBindSelect()`</td><td>回傳 `<select>` 節點</td></tr>
-        <tr><td>`.clearDropdown()`</td><td>清除 `<ul>`&`<select>`子節點</td></tr>
-        <tr><td>`.renderDropdownChildren(...args)`</td><td>重新渲染節點(單純渲染節點、不改value)；通常會接著搭配 `.updateValue()`使用</td></tr>
-        <tr><td>`.updateValue()`</td><td>更新預設 `<select>` 的value值(通常render完設定為第一項，如果`<select>`本身有selected option 則以它為主)</td></tr>
-      </tbody>
-    </table>
-  </div>  
-
-  <span className="sb-unstyled methods">.show()</span>
-  <span className="sb-unstyled methods">.hide()</span>
-  <span className="sb-unstyled methods">.toggle()</span>
-  <a
-    className="sb-unstyled linkout"
-    href="https://flowbite.com/docs/components/dropdowns/"
-  > more in flowbite docs</a>
-
-  ```javascript
-  let dropdownInstance = new Dropdown(target, trigger);
-
-  dropdownInstance.show(); //list show
-  dropdownInstance.hide(); //list hide
-  dropdownInstance.toggle(); //switch list visible
-  ```
-
-  <span className="sb-unstyled methods">.getDropdownChildren()</span>
-  - **Returns**  
-  回傳`dropdownChildren`屬性
-  ``` javascript 
-  let children = Dropdown.getDropdownChildren();
-  ```
-
-  <span className="sb-unstyled methods">.getTargetDropdown()</span>
-  - **Returns**  
-  回傳targetEl屬性(也就是`<ul>`)
-  ``` javascript 
-  let target = Dropdown.getTargetDropdown();
-  ```
-
-  <span className="sb-unstyled methods">.getBindSelect()</span>
-  - **Returns**  
-  回傳bindSelect屬性(也就是`<select>`)
-  ``` javascript 
-  let select = Dropdown.getBindSelect();
-  ```
-
-  <span className="sb-unstyled methods">.clearDropdown()</span>
-  ``` javascript 
-  Dropdown.clearDropdown(); //children will be clear 
-  ```
-  <span className="sb-unstyled methods">.renderDropdownChildren(newliChild, newoptChild, text, optValue = null)</span>
-  - **Parameters**  
-      - `newChild`: `<li>`節點
-      - `text`: 選項文字
-      - `newoptChild`:  `<option>`節點
-      - `optValue`: 指定 `<option>` value 值
-
-  ```javascript
-  let li = document.createElement("li");
-  let opt = document.createElement("option");
-
-  Dropdown.renderDropdownChildren(li, "AA", opt, 1);
-  ```
-
-  <span className="sb-unstyled methods">.updateValue()</span>
-  ```javascript
-  //previous renderChildren operations... 
-  Dropdown.updateValue();
-  ```
-
+<div className="sb-unstyled table-container overflow-hidden">
+  <table className="sb-unstyled table-content">
+    <thead>
+      <tr className="text-center"><td>methods</td><td>descriptions</td><td>inherit</td></tr>
+    </thead>
+    <tbody>
+      <tr><td className="font-bold">`.show()`</td><td>開啟容器</td><td></td></tr>
+      <tr><td className="font-bold">`.hide()`</td><td>關閉容器</td><td></td></tr>
+      <tr><td className="font-bold">`.toggle()`</td><td>切換開關</td><td></td></tr>
+      <tr><td className="font-bold">`.setContent(content)`</td><td>更新自訂內容</td><td></td></tr>
+      <tr><td className="font-bold">`.setItems(items)`</td><td>更新選項清單</td><td></td></tr>
+      <tr><td className="font-bold">`.setPlacement(placement, align?)`</td><td>更新方向與對齊</td><td></td></tr>
+      <tr><td>`.isOpen`</td><td>目前是否開啟（getter）</td><td></td></tr>
+      <tr><td>`.panel` / `.trigger`</td><td>回傳容器 / trigger 節點（getter）</td><td></td></tr>
+      <tr><td>`.el`</td><td>回傳 `.dropdown` wrapper 節點</td><td>`BaseComponent`</td></tr>
+      <tr><td>`.setTheme(theme)`</td><td>更新主題色並重新 render</td><td>`BaseComponent`</td></tr>
+      <tr><td>`.destroy()`</td><td>移除所有監聽器與 DOM（含 trigger）</td><td>`BaseComponent`</td></tr>
+    </tbody>
+  </table>
+</div>

@@ -2,7 +2,7 @@ import { Dom } from "../../Utils/Dom";
 import { BaseComponent } from "../BaseCompo";
 
 import { Checkbox } from "../Checkbox/Checkbox";
-import { Dropdown } from "../Dropdown/Dropdown";
+import { Select } from "../Select/Select";
 import { Notification } from "../Notification/Notification";
 
 //Pagination 分頁元件
@@ -182,15 +182,15 @@ export class Pagination extends BaseComponent {
       pagesOption.push(opt);
     }
 
-    let jumpDropdown = new Dropdown(
-      "jump-dropdown",
+    let jumpDropdown = new Select(
+      "jump-select",
       pagesOption,
       {
         filter: true,
         filterHandler: function filtItem() {
           let inputValue = this.value;
           let ownli =
-            this.parentNode.parentNode.querySelectorAll(".dropdown-item li");
+            this.parentNode.parentNode.querySelectorAll(".select-item li");
           ownli.forEach((li) => {
             li.textContent.includes(inputValue)
               ? li.classList.remove("hidden")
@@ -227,8 +227,8 @@ export class Pagination extends BaseComponent {
       pagesOption.push(opt);
     }
 
-    let tablepageDropdown = new Dropdown(
-      "table-page-dropdown",
+    let tablepageDropdown = new Select(
+      "table-page-Select",
       pagesOption,
       null,
       function (e) {

@@ -1,314 +1,295 @@
 import "./Dropdown.css";
-import { Dropdown as flowbiteDropdown } from "flowbite";
+import { BaseComponent } from "../BaseCompo";
+import { Dom, defineArgs } from "../../Utils/Dom";
+import { defineTypeof, setUUID } from "../../Utils/Utils";
 
-var dropDefaultConfig = {
-  placement: "bottom",
-  triggerType: "click",
-  offsetSkidding: 0,
-  offsetDistance: 10,
-  ignoreClickOutsideClass: false,
+var dropdownDefaultConfig = {
+  label: "選單", //自動建立trigger時的文字
+  placement: "bottom", //top | bottom | left | right
+  align: "start", //start | center | end
+  offset: 8, //trigger與容器間距(px)
+  duration: 150, //動畫時間(ms)
+  content: null, //Node | string(一律當純文字)
+  items: null, //[{ text, value, icon, disabled, handler(e, item) }]
+  closeOnSelect: true,
+  closeOnOutside: true,
+  closeOnEsc: true,
+  theme: "var(--color-primary-500)",
+  onShow: null,
+  onHide: null,
+  onSelect: null,
 };
 
-export class Dropdown extends flowbiteDropdown {
-  constructor(target, trigger, bindFilteroption = null, changeHandler = null) {
-    let bindtarget, bindtrigger;
-    if (!(target instanceof HTMLElement)) {
-      bindtarget = document.createElement("ul");
-      bindtarget.id = `${target}_dropdown`;
-      bindtarget.classList.add("dropdown-item");
-    } else {
-      bindtarget = target;
-    }
+const PLACEMENTS = ["top", "bottom", "left", "right"];
+const ALIGNS = ["start", "center", "end"];
+//icon允許的data URL圖片格式(不含svg，避免內嵌script)
+const SAFE_DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp);/i;
 
-    if (!(trigger instanceof HTMLElement)) {
-      let label = document.createElement("label");
-      label.classList.add("input-label");
+export class Dropdown extends BaseComponent {
+  /**
+   * new Dropdown(triggerEl, options) | new Dropdown(options)
+   */
+  constructor(...args) {
+    const { element: trigger, options } = defineArgs(args, "button");
+    const config = Object.assign({}, dropdownDefaultConfig, options);
 
-      bindtrigger = document.createElement("input");
-      bindtrigger.classList.add("dropdown-input");
-      label.appendChild(bindtrigger);
+    const wrapper = Dom.create("div");
+    Dom.addClass(wrapper, ["dropdown"]);
 
-      bindtarget.insertAdjacentElement("afterBegin", label);
-    } else {
-      bindtrigger = trigger;
-    }
-    super(bindtarget, bindtrigger);
-    this.dropdownChildren = this._targetEl.children;
-    this._options = Object.assign({}, dropDefaultConfig, this._options);
-    this.bindSelect =
-      this._targetEl.nextElementSibling ||
-      this._createBindSelect(target, trigger); //綁定的下拉選單
+    //trigger已在DOM中時，wrapper放到原位置再把trigger移入
+    if (trigger.parentNode) trigger.before(wrapper);
+    wrapper.appendChild(trigger);
 
-    this.containerEl = target.parentElement || this._createContainer();
-    if (changeHandler) this.changeHandler = changeHandler.bind(this.bindSelect);
+    super(wrapper, config.theme);
+    this.UItype = "Dropdown";
+    this._config = config;
+    this._trigger = trigger;
+    this._isOpen = false;
+    this._id = `dropdown-${setUUID()}`;
+    this._panel = Dom.create("div");
 
-    //如果建立時select有預設value就用它，沒有的話就先用第一個li；沒有任何選項時為空值
-    this.optValuePair = this._getSelectedPair(); //key-value pair Object
-
-    //如果有開啟綁定篩選功能
-    //預設傳入<input>設定readonly，但如果有開啟filter功能，則移除
-    this._triggerEl.readOnly = true;
-    if (this._triggerEl.tagName === "INPUT" && bindFilteroption) {
-      this.bindFilteroption = bindFilteroption;
-    }
-
-    this._init();
+    this._init(args[0] instanceof HTMLElement);
+    this.render();
+    this._bindEvent();
   }
 
-  _createBindSelect(selectId, selectOptions) {
-    let select = document.createElement("select");
-    select.classList.add("select", "dropdown-select");
-    select.id = selectId;
-    selectOptions.forEach((opt) => {
-      let option = document.createElement("option");
-      option.value = opt.value;
-      option.textContent = opt.text;
-      if (opt.selected) option.selected = true;
-      select.appendChild(option);
+  get panel() {
+    return this._panel;
+  }
+
+  get trigger() {
+    return this._trigger;
+  }
+
+  get isOpen() {
+    return this._isOpen;
+  }
+
+  //[內部控制]-初始化DOM結構
+  _init(hasCustomTrigger) {
+    const trigger = this._trigger;
+    if (!hasCustomTrigger) {
+      trigger.type = "button";
+      Dom.addClass(trigger, ["btn"]);
+      Dom.setText(trigger, String(this._config.label ?? ""));
+    }
+    Dom.addClass(trigger, ["dropdown-trigger"]);
+    Dom.setAttr(trigger, "aria-haspopup", "true");
+    Dom.setAttr(trigger, "aria-expanded", "false");
+    Dom.setAttr(trigger, "aria-controls", this._id);
+
+    Dom.addClass(this._panel, ["dropdown-panel"]);
+    this._panel.id = this._id;
+    Dom.setDataAttr(this._panel, "state", "closed");
+    this.el.appendChild(this._panel);
+  }
+
+  _bindEvent() {
+    this.onevent(this._trigger, "click", (e) => {
+      e.preventDefault();
+      this.toggle();
     });
 
-    return select;
+    //選項點擊(事件委派)
+    this.onevent(this._panel, "click", (e) => {
+      const itemEl = e.target.closest(".dropdown-menu-item");
+      if (!itemEl || !this._panel.contains(itemEl) || itemEl.disabled) return;
+      const index = Number(itemEl.dataset.index);
+      const item = this._items[index];
+      if (!item) return;
+
+      if (defineTypeof(item.handler, "func")) item.handler.call(this, e, item);
+      this._callHook("onSelect", item, e);
+      if (this._config.closeOnSelect) this.hide();
+    });
+
+    this.onClickOutside(this.el, () => {
+      if (this._config.closeOnOutside) this.hide();
+    });
+
+    this.onevent(document, "keydown", (e) => {
+      if (!this._isOpen) return;
+      if (e.key === "Escape" && this._config.closeOnEsc) {
+        this.hide();
+        this._trigger.focus();
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        this._moveFocus(e.key === "ArrowDown" ? 1 : -1, e);
+      }
+    });
   }
 
-  _createContainer() {
-    let container = document.createElement("div");
-    container.classList.add("w-full");
-    container.appendChild(this._triggerEl.parentElement);
-    container.appendChild(this._targetEl);
-    container.appendChild(this.bindSelect);
+  //[內部控制]-方向鍵在選項間移動焦點
+  _moveFocus(step, e) {
+    const items = Array.from(
+      this._panel.querySelectorAll(".dropdown-menu-item:not(:disabled)")
+    );
+    if (items.length === 0) return;
+    e.preventDefault();
+    const current = items.indexOf(document.activeElement);
+    const next =
+      current === -1
+        ? step > 0 ? 0 : items.length - 1
+        : (current + step + items.length) % items.length;
+    items[next].focus();
+  }
+
+  render() {
+    const config = this._config;
+    if (!PLACEMENTS.includes(config.placement)) {
+      console.warn(`[Dropdown] 不支援的 placement：${config.placement}，改用 bottom`);
+      config.placement = "bottom";
+    }
+    if (!ALIGNS.includes(config.align)) {
+      console.warn(`[Dropdown] 不支援的 align：${config.align}，改用 start`);
+      config.align = "start";
+    }
+
+    Dom.setProp(this.el, "--theme", this._theme || dropdownDefaultConfig.theme);
+    Dom.setProp(this.el, "--dropdown-offset", `${Number(config.offset) || 0}px`);
+    Dom.setProp(this.el, "--dropdown-duration", `${Number(config.duration) || 0}ms`);
+    Dom.setDataAttr(this._panel, "placement", config.placement);
+    Dom.setDataAttr(this._panel, "align", config.align);
+
+    this._panel.replaceChildren();
+    const contentEl = this._createContent(config.content);
+    if (contentEl) this._panel.appendChild(contentEl);
+    const menuEl = this._createMenu(config.items);
+    if (menuEl) this._panel.appendChild(menuEl);
+
+    Dom.setAttr(this._panel, "role", contentEl ? "dialog" : "menu");
+  }
+
+  //[內部控制]-建立自訂內容(string一律當純文字，避免XSS)
+  _createContent(content) {
+    if (content === null || content === undefined || content === "") return null;
+    const container = Dom.create("div");
+    Dom.addClass(container, ["dropdown-content"]);
+
+    if (content instanceof Node) {
+      container.appendChild(content);
+    } else if (defineTypeof(content, "string") || defineTypeof(content, "num")) {
+      Dom.setText(container, String(content));
+    } else {
+      console.warn("[Dropdown] content 只接受 Node 或 string，已忽略");
+      return null;
+    }
     return container;
   }
 
-  //內部控制 - 初始化
-  _init() {
-    super.init();
-    super.hide();
-    // console.log("init instance:", this, this.optValuePair);
-    // 0815 如果傳入的<ul>(targetEl)沒有子節點，先放對應的<option/>
-    if (this.dropdownChildren.length === 0) {
-      Array.from(this.bindSelect.options).forEach((opt) => {
-        let li = document.createElement("li");
-        li.textContent = opt.textContent;
-        this._targetEl.appendChild(li);
-      });
-      this.getDropdownChildren();
-    }
-    this._triggerEl.value = this.optValuePair.text;
-    this.bindSelect.value = this.optValuePair.value;
+  //[內部控制]-建立選項清單
+  _createMenu(items) {
+    this._items = Array.isArray(items) ? items : [];
+    if (this._items.length === 0) return null;
 
-    this._bindBasicHandler();
-    //data-drop代表已經初始過
-    this._targetEl.dataset.drop = true;
-    // 0815 如果初始值是"不拘/全部"，要記錄
-    if (
-      this.optValuePair.value === "不拘" ||
-      this.optValuePair.value === "全部"
-    ) {
-      this.ifAll = true;
-    } else if (this.optValuePair.value === "目前圖面範圍") {
-      this.ifMap = true;
-      this.ifAll = true;
-    }
-  }
+    const ul = Dom.create("ul");
+    Dom.addClass(ul, ["dropdown-menu"]);
+    Dom.setAttr(ul, "role", "none");
 
-  //內部控制-dropdown監聽器
-  _bindBasicHandler() {
-    //0826 如果有傳入<select/>的change監聽器
-    if (this.changeHandler)
-      this.bindSelect.addEventListener("change", this.changeHandler);
-    this._targetEl.addEventListener("click", (event) => {
-      event.stopPropagation();
-      let updateValue = event.target.textContent;
-      this._triggerEl.value = updateValue;
+    this._items.forEach((item, index) => {
+      if (!item || typeof item !== "object") return;
+      const li = Dom.create("li");
+      Dom.setAttr(li, "role", "none");
+      const btn = Dom.create("button");
+      btn.type = "button";
+      Dom.addClass(btn, ["dropdown-menu-item"]);
+      Dom.setAttr(btn, "role", "menuitem");
+      Dom.setDataAttr(btn, "index", String(index));
+      btn.disabled = Boolean(item.disabled);
 
-      this.optValuePair = this.getMatchValue(updateValue);
-      this.bindSelect.value = this.optValuePair.value;
-      this.bindSelect.dispatchEvent(new Event("change"));
-      super.hide();
+      const icon = this._createIcon(item.icon);
+      if (icon) btn.appendChild(icon);
+      const text = Dom.create("span");
+      Dom.setText(text, String(item.text ?? ""));
+      btn.appendChild(text);
+
+      li.appendChild(btn);
+      ul.appendChild(li);
     });
+    return ul;
+  }
 
-    //filter功能開啟
-    if (this.bindFilteroption?.filter) {
-      this._bindfilterHandler();
+  //[內部控制]-建立icon(HTMLElement直接使用；string需通過URL安全檢查)
+  _createIcon(icon) {
+    if (!icon) return null;
+    if (icon instanceof Element) {
+      Dom.addClass(icon, ["dropdown-icon"]);
+      return icon;
+    }
+    if (defineTypeof(icon, "string") && this._isSafeUrl(icon)) {
+      const img = Dom.create("img");
+      img.alt = "";
+      img.src = icon;
+      Dom.addClass(img, ["dropdown-icon"]);
+      return img;
+    }
+    console.warn("[Dropdown] icon 不是允許的元素或安全的圖片網址，已略過");
+    return null;
+  }
+
+  //[內部控制]-只允許 http/https(含相對路徑) 與點陣圖 data URL
+  _isSafeUrl(src) {
+    const value = src.trim();
+    if (/^data:/i.test(value)) return SAFE_DATA_IMAGE.test(value);
+    try {
+      const url = new URL(value, window.location.href);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
     }
   }
 
-  //內部控制-綁定篩選功能監聽器
-  _bindfilterHandler() {
-    this._triggerEl.addEventListener("focus", () => {
-      this._triggerEl.removeAttribute("readOnly");
-      this._triggerEl.addEventListener(
-        "input",
-        this.bindFilteroption.filterHandler.bind(this._triggerEl)
-      );
-    });
-    this._triggerEl.addEventListener("blur", () => {
-      this._triggerEl.setAttribute("readOnly", true);
-      this._triggerEl.removeEventListener(
-        "input",
-        this.bindFilteroption.filterHandler.bind(this._triggerEl)
-      );
-    });
+  _callHook(name, ...args) {
+    const hook = this._config[name];
+    if (defineTypeof(hook, "func")) hook.call(this, ...args);
   }
 
-  //外部取得Dropdown元件instance方法
-  getdropDownInstance() {
-    return this;
-  }
-  //外部取得所有dropdown<li/>子節點
-  getDropdownChildren() {
-    this.dropdownChildren = this._targetEl.children;
-    return this.dropdownChildren;
-  }
-
-  //外部取得dropdown target元素
-  getTargetDropdown() {
-    return this._targetEl;
+  //[外部控制]-開啟
+  show() {
+    if (this._isOpen) return;
+    this._isOpen = true;
+    Dom.setDataAttr(this._panel, "state", "open");
+    Dom.setAttr(this._trigger, "aria-expanded", "true");
+    this._callHook("onShow");
   }
 
-  //外部取得綁定<select/>方法
-  getBindSelect() {
-    return this.bindSelect;
+  //[外部控制]-關閉
+  hide() {
+    if (!this._isOpen) return;
+    this._isOpen = false;
+    Dom.setDataAttr(this._panel, "state", "closed");
+    Dom.setAttr(this._trigger, "aria-expanded", "false");
+    this._callHook("onHide");
   }
 
-  //外部清除所有<ul/>子節點方法
-  clearDropdown() {
-    //先取得所有childNode
-    if (!this.dropdownChildren) return;
-    // remove節點
-    //0815 修改刪除方式
-    if (this.bindSelect) {
-      while (this.bindSelect.firstChild) {
-        this.bindSelect.firstChild.remove();
-      }
-    }
-    while (this._targetEl.firstChild) {
-      this._targetEl.firstChild.remove();
-    }
+  //[外部控制]-切換開關
+  toggle() {
+    this._isOpen ? this.hide() : this.show();
   }
 
-  //外部渲染<ul/><select/>清單方法(單純加入、不改值)
-  renderDropdownChildren(newliChild, newoptChild, text, optValue = null) {
-    // 0818 ifMap
-    if (
-      this.ifMap &&
-      !Array.from(this.bindSelect.options).some((opt) =>
-        ["目前圖面範圍"].includes(opt.textContent)
-      )
-    ) {
-      let mapLi = document.createElement("li");
-      let mapOpt = document.createElement("option");
-      mapLi.textContent = "目前圖面範圍";
-      mapOpt.textContent = "目前圖面範圍";
-      mapOpt.value = "map";
-      this._targetEl.appendChild(mapLi);
-      this.bindSelect.appendChild(mapOpt);
-    }
-    // 0815 ifAll
-    let allValue = ["不拘", "全部", "全縣"];
-    if (
-      this.ifAll &&
-      !Array.from(this.bindSelect.options).some((opt) =>
-        allValue.includes(opt.textContent)
-      )
-    ) {
-      let val =
-        Array.from(this.bindSelect.options).filter((opt) =>
-          allValue.includes(opt.textContent)
-        ).textContent || "不拘";
-      let allLi = document.createElement("li");
-      let allOpt = document.createElement("option");
-      allLi.textContent = val;
-      allOpt.textContent = val;
-      allOpt.value = "all"; //不論文字是甚麼都設定為"all"
-      this._targetEl.appendChild(allLi);
-      this.bindSelect.appendChild(allOpt);
-    }
-    // 加入要塞入的childNode
-    // 判斷空值時 li 顯示 "-"
-    let liText = text;
-    if (optValue === " " || (!optValue && text === "")) {
-      liText = "-";
-    }
-
-    // li
-    newliChild.textContent = liText;
-
-    //0815 檢查是否有重複的，只留一個
-    const isDuplicate = Array.from(this.bindSelect.options).some(
-      (opt) => opt.textContent === liText
-    );
-
-    if (isDuplicate) {
-      return;
-    }
-
-    this._targetEl.appendChild(newliChild);
-    // option
-    if (newoptChild) {
-      //如果有指定<option>的value
-      if (optValue !== null) {
-        newoptChild.value = optValue;
-      } else {
-        //沒有指定則以文字為預設value
-        newoptChild.value = text;
-      }
-      newoptChild.textContent = liText;
-      this.bindSelect.appendChild(newoptChild);
-    }
-
-    //0815 配合調整
-    if (this.bindFilteroption?.filter) {
-      this._triggerEl.readOnly = false;
-    }
+  //[外部控制]-更新自訂內容
+  setContent(content) {
+    this._config.content = content;
+    this.render();
   }
 
-  //將Select的文字及value儲存成數組並比對
-  getMatchValue(text) {
-    let optList = Array.from(this.bindSelect.children).map((el) => {
-      return { value: el.value, text: swipeValue(el.textContent) };
-    });
-    let match = optList.filter((list) => list.text === text)[0];
-    //match設定測試點
-    if (!match) {
-      console.error("getMatchValue() 取值錯誤");
-      return;
-    }
-    return match;
+  //[外部控制]-更新選項清單
+  setItems(items) {
+    this._config.items = items;
+    this.render();
   }
 
-  //內部控制-取得目前<select/>選中項目的key-value pair，沒有任何選項時回傳空值(不選擇任何選項)
-  _getSelectedPair() {
-    const selectedOpt = this.bindSelect.options[this.bindSelect.selectedIndex];
-    if (!selectedOpt) return { value: "", text: "" };
-    return (
-      this.getMatchValue(swipeValue(selectedOpt.textContent)) || {
-        value: "",
-        text: "",
-      }
-    );
+  //[外部控制]-更新顯示方向與對齊
+  setPlacement(placement, align = this._config.align) {
+    this._config.placement = placement;
+    this._config.align = align;
+    this.render();
   }
 
-  //更新value成預設第一項(或是既有selected option值)
-  updateValue() {
-    // 沒有任何<li>時，清空<select/>的選取(不選擇任何選項)
-    if (!this._targetEl.querySelector("li")) {
-      this.bindSelect.selectedIndex = -1;
-    }
-    this.optValuePair = this._getSelectedPair();
-    this._triggerEl.value = this.optValuePair.text;
-  }
-}
-
-//掛到全域window上供外部使用
-// window.Gdropdown = Gdropdown;
-
-//0814 過濾value用，後續可增加
-function swipeValue(value) {
-  let targetText = [" "];
-  if (value === targetText[0]) {
-    return "-";
-  } else {
-    return value;
+  //[外部控制]-移除監聽器與DOM
+  destroy() {
+    super.destroy();
+    this.el.remove();
   }
 }

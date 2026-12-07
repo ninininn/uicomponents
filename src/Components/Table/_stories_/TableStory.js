@@ -3,7 +3,7 @@ import { Checkbox } from "../../Checkbox/Checkbox";
 import "../Table.css";
 import "../../Pagination/Pagination.css";
 import "../../Checkbox/Checkbox.css";
-import "../../Dropdown/Dropdown.css";
+import "../../Select/Select.css";
 
 export const createTable = ({
   id,

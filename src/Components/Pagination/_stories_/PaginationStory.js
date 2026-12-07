@@ -2,7 +2,7 @@
 import { Pagination } from "../Pagination";
 import "../Pagination.css";
 import "../../Checkbox/Checkbox.css";
-import "../../Dropdown/Dropdown.css";
+import "../../Select/Select.css";
 
 export const createPagination = ({
   id,

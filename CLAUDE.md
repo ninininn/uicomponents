@@ -77,8 +77,8 @@ uicomponents/
   - 事件請用 `this.onevent(target, event, handler)` 綁定（回傳 cleanup 函式），`destroy()` 會一次移除全部 listener；另外也提供 `onClickOutside`、`appendMotion`
 - 設定會用模組層級的 `var <name>DefaultConfig = {...}`，再透過 `Object.assign({}, defaultConfig, config)` 合併。
 - 主題色會用 CSS custom property 傳入（例：`Dom.setProp(this.el, '--theme', theme)`），預設值通常是 `var(--color-...)`。
-- 例外：`Dropdown`、`DatePicker` 直接繼承 **Flowbite** 元件（不是 BaseComponent）；`Notification` 內部會使用 Flowbite 的 `Modal`/`Popover`/`Dismiss`。
-- 元件之間可以互相組合：`Table` 使用 `Checkbox`、`Pagination`、`Printer`、`Exporter`；`Pagination` 使用 `Dropdown`、`Checkbox`、`Notification`；`Card` 使用 `Notification`。
+- 例外：`Select`、`DatePicker` 直接繼承 **Flowbite** 元件（不是 BaseComponent）；`Notification` 內部會使用 Flowbite 的 `Modal`/`Popover`/`Dismiss`。
+- 元件之間可以互相組合：`Table` 使用 `Checkbox`、`Pagination`、`Printer`、`Exporter`；`Pagination` 使用 `Select`、`Checkbox`、`Notification`；`Card` 使用 `Notification`。
 - 程式碼註解和 console 訊息大多使用繁體中文，修改時請沿用。
 
 ### 新增 / 修改元件時

@@ -1,8 +1,11 @@
-import { fn } from "storybook/test";
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from "storybook/actions";
+import { fn, expect } from "storybook/test";
 
-import { createDropdown } from './DropdownStory';
+import {
+  createDropdown,
+  createPlacements,
+  createExampleContent,
+  exampleItems,
+} from "./DropdownStory";
 import "../Dropdown.css";
 import DropdownAPIdoc from "./DropdownAPIdoc.mdx";
 
@@ -19,118 +22,129 @@ export default {
       page: DropdownAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    // return `<div>${label}</div>`;
-    let dropdownInstance = createDropdown({ ...args });
-    dropdownInstance.containerEl.classList.add("flex", "gap-3", "items-center");
-    return dropdownInstance.containerEl;
-  },
+  render: ({ ...args }) => createDropdown({ ...args }),
   argTypes: {
-    target: {
-      control: "string",
-      type: { required: true },
-      description: "目標節點元素(也就是`<ul>`)，可以直接帶入節點或是帶入要命名的id名稱",
-      table: {
-        readOnly: true,
-        defaultValue: { summary: "<ul> element | id" },
-        type: { summary: "HTNLElement" },
-      },
+    label: {
+      control: "text",
+      description: "未傳入 trigger 時，自動建立的按鈕文字（以純文字顯示）",
+      table: { defaultValue: { summary: "選單" }, type: { summary: "string" } },
     },
-    trigger: {
-      control: "string",
-      type: { required: true },
-      description: "觸發元素，如果是下拉選單則是指`<input/>`元素",
-      table: {
-        defaultValue: { summary: "element | array" },
-        type: { summary: "HTNLElement" },
-      },
+    placement: {
+      control: "select",
+      options: ["top", "bottom", "left", "right"],
+      description: "容器顯示在 trigger 的哪一側",
+      table: { defaultValue: { summary: "bottom" }, type: { summary: "string" } },
     },
-    selectOptions: {
-      if: { arg: "trigger", truthy: false },
+    align: {
+      control: "select",
+      options: ["start", "center", "end"],
+      description: "容器在另一軸上的對齊方式",
+      table: { defaultValue: { summary: "start" }, type: { summary: "string" } },
+    },
+    offset: {
+      control: { type: "number", min: 0 },
+      description: "trigger 與容器的間距（px）",
+      table: { defaultValue: { summary: 8 }, type: { summary: "number" } },
+    },
+    duration: {
+      control: { type: "number", min: 0, step: 50 },
+      description: "開關動畫時間（ms）",
+      table: { defaultValue: { summary: 150 }, type: { summary: "number" } },
+    },
+    closeOnSelect: {
+      control: "boolean",
+      description: "點擊選項後是否自動關閉",
+      table: { defaultValue: { summary: true }, type: { summary: "boolean" } },
+    },
+    content: {
+      control: false,
+      description: "自訂內容：`Node` 或 `string`（string 一律以純文字顯示）",
+      table: { defaultValue: { summary: "null" }, type: { summary: "Node | string" } },
+    },
+    items: {
       control: "object",
-      description: "trigger可以帶入此選項陣列，對應放入要渲染的節點",
-      table: {
-        type: { summary: "array" },
-      },
-    },
-    bindFilteroption: {
-      control: { type: "object" },
-      description: "開啟過濾功能及相關設定，內部有 `filter` 及 `filtHandler` 屬性",
-      table: {
-        defaultValue: { summary: "null" },
-        type: { summary: "object" },
-      },
-    },
-    filter: {
-      if: { arg: "bindFilteroption", truthy: true },
-      control: { type: "boolean" },
-      description: "是否開啟過濾功能",
-      table: {
-        category:"bindFilteroption",
-        defaultValue: { summary: "false" },
-        type: { summary: "boolean" },
-      },
-    },
-    filterHandler: {
-      if: { arg: "bindFilteroption", truthy: true },
-      control: { type: "function" },
-      description: "過濾功能操作函式",
-      table: {
-        category:"bindFilteroption",
-        defaultValue: { summary: "null" },
-        type: { summary: "function" },
-      },
-    },
-    changeHandler: {
-      control: { type: "function" },
-      description: "作為change事件函式來綁定",
-      table: {
-        // type: { required: true },
-        defaultValue: { summary: "null" },
-        type: { summary: "function" },
-      },
+      description: "選項清單 `[{ text, value, icon, disabled, handler }]`",
+      table: { defaultValue: { summary: "null" }, type: { summary: "array" } },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
-  args: {},
+  args: {
+    label: "選單",
+    placement: "bottom",
+    align: "start",
+    offset: 8,
+    duration: 150,
+    closeOnSelect: true,
+    onSelect: fn(),
+    onShow: fn(),
+    onHide: fn(),
+  },
 };
 
-const example_selectOptions = [
-  { value: "1", text: "近1年交易" },
-  { value: "2", text: "近2年交易" },
-  { value: "3", text: "近3年交易" },
-  { value: "4", text: "近4年交易" },
-  { value: "5", text: "近5年交易" },
-  { value: "0", text: "交易時間不拘", selected: true }, //0827配合調整
-];
-
-function filtItem() {
-  let inputValue = this.value;
-  let ownli = this.parentNode.parentNode.querySelectorAll(".dropdown-item li");
-  ownli.forEach((li) => {
-    li.textContent.includes(inputValue)
-      ? li.classList.remove("hidden")
-      : li.classList.add("hidden");
-  });
-}
-
-function changeHandler() {
-  let valueObj = this.value;
-  console.log(valueObj);
-}
-// More on writing stories with args: https://storybook.js.org/docs/writing-stories/args
-export const defaultDropdown = {
+export const Default = {
   args: {
-    target: "example_dropdown",
-    trigger: example_selectOptions,
-    bindFilteroption: {
-      filter: false, filterHandler: filtItem
-    },
-    filter: false,
-    filterHandler: filtItem,
-    changeHandler: changeHandler
+    items: exampleItems,
+  },
+  play: async ({ canvasElement, args, userEvent }) => {
+    const trigger = canvasElement.querySelector(".dropdown-trigger");
+    const panel = canvasElement.querySelector(".dropdown-panel");
+
+    await userEvent.click(trigger);
+    await expect(panel.dataset.state).toBe("open");
+    await expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    await expect(args.onShow).toHaveBeenCalled();
+
+    //disabled 選項不觸發、不關閉
+    const items = panel.querySelectorAll(".dropdown-menu-item");
+    await expect(items[2].disabled).toBe(true);
+
+    //點選項 → onSelect 並關閉
+    await userEvent.click(items[0]);
+    await expect(args.onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ value: "edit" }),
+      expect.anything()
+    );
+    await expect(panel.dataset.state).toBe("closed");
+
+    //Esc 關閉
+    await userEvent.click(trigger);
+    await userEvent.keyboard("{Escape}");
+    await expect(panel.dataset.state).toBe("closed");
+  },
+};
+
+export const Placements = {
+  args: {
+    items: exampleItems,
+  },
+  render: ({ ...args }) => createPlacements({ ...args }),
+};
+
+export const CustomContent = {
+  args: {
+    label: "更多資訊",
+    items: [{ text: "查看詳情", value: "detail" }],
+  },
+  //DOM 節點不適合放在 args（會被 Storybook 序列化/重複使用），於 render 時建立
+  render: ({ ...args }) =>
+    createDropdown({ ...args, content: createExampleContent() }),
+};
+
+export const XssSafe = {
+  args: {
+    label: "<b>XSS</b>",
+    content: '<img src=x onerror="alert(1)">',
+    items: [
+      { text: "<script>alert(1)</script>", value: "a" },
+      { text: "危險 icon 已略過", value: "b", icon: "javascript:alert(1)" },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector(".dropdown-panel");
+    //字串皆以純文字呈現，沒有被解析成元素
+    await expect(canvasElement.querySelector(".dropdown-trigger b")).toBeNull();
+    await expect(panel.querySelector("img, script")).toBeNull();
+    await expect(panel.querySelector(".dropdown-content").textContent).toBe(
+      '<img src=x onerror="alert(1)">'
+    );
   },
 };
