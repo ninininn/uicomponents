@@ -27,17 +27,11 @@ export const createCheckbox = ({
     checkImg: checkImg,
     handlers: handlers,
   };
-  let checkbox_instance = new Checkbox(initOptions);
-
-  checkbox_instance.el.addEventListener("change", (e) => {
-    const payload = {
-      checked: e.target.checked,
-      value: e.target.value,
-    };
-
-    checkbox_instance.options.handlers?.(payload);
-    // 把checked 及 value一次顯示(僅storybook測試用)
+  //移除未設定的 args，避免以 undefined 覆蓋元件預設值
+  Object.keys(initOptions).forEach((key) => {
+    if (initOptions[key] === undefined) delete initOptions[key];
   });
+  let checkbox_instance = new Checkbox(initOptions);
 
   if (checkboxGroup) {
     let group = new CheckboxGroup("test");

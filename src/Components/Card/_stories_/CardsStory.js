@@ -1,4 +1,4 @@
-import { BasicInfoCard } from "../Cards";
+import { InfoCard } from "../Cards";
 import { Select } from "../../Select/Select";
 
 export const createCards = ({
@@ -13,7 +13,7 @@ export const createCards = ({
   closable,
   btn,
   text,
-  handlers,
+  handler,
   btngroupClass,
   ...args
 }) => {
@@ -29,11 +29,11 @@ export const createCards = ({
 
   let parent = document.createElement("div");
   parent.className = "grid grid-cols-3";
-  btn = [{ text: text, class: args.class, handlers: handlers }];
+  btn = [{ text: text, class: args.class || [], handler: handler }];
   let infoList = [
     {
       blockId: blockId,
-      blockclass: [...blockclass],
+      blockclass: [...(blockclass || [])],
       label: [label, "price: "],
       value: [value, "$1,000"],
       customInner: customInner,
@@ -52,9 +52,8 @@ export const createCards = ({
       btngroupClass: "mt-3",
     },
   ];
-  let realpriceCard = new BasicInfoCard(title, infoList, { cardSize: cardSize, minimize: minimize, closable: closable });
+  let realpriceCard = new InfoCard(title, infoList, { cardSize: cardSize, minimize: minimize, closable: closable });
   parent.appendChild(realpriceCard.cardContainer);
-  console.log("realpriceCard:", realpriceCard);
   realpriceCard.updateLabel(label, "更新資料欄位內容A");
   const repeatUUID = crypto.randomUUID();
   realpriceCard.addBlocks(
@@ -81,7 +80,7 @@ export const createCards = ({
       },
       {
         blockclass: ["flex", "flex-col", "tips-container", "text-sm"],
-        customInner: `<span>＊計算可能受到建築完成日未填寫影響，數據僅供參考</span><span>檢視屋齡分布可操作[交易安全]></span><a class="text-btn" href="javascript:overnav(555);">[建物屋齡模擬]</a>`,
+        customInner: `<span>＊計算可能受到建築完成日未填寫影響，數據僅供參考</span><span>檢視屋齡分布可操作[交易安全]></span><a class="text-btn" href="#">[建物屋齡模擬]</a>`,
       },
     ],
     { once: true, id: repeatUUID }

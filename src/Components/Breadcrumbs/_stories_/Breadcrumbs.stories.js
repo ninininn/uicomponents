@@ -20,19 +20,38 @@ export default {
     argTypes: {
         paths: {
             control: "object",
-            description: "麵包屑路徑清單，每項為 `{ label, href }`。最後一項不填 href 視為當前頁，不會加上連結",
+            description:
+                "麵包屑路徑清單。有 `href` → 渲染成 `<a>`；有 `handler` → 渲染成 `<button>` 並綁定 click；兩者都沒有 → 純文字。**最後一項一律視為當前頁**（純文字 + `aria-current=\"page\"`），即使有 href/handler 也不會加上連結",
             table: {
                 category: "configurations",
-                type: { summary: "Array<{ label: string, href?: string }>" },
+                type: { summary: "Array<{ label: string, href?: string, handler?: (e) => void }>" },
                 defaultValue: { summary: "[]" },
             },
         },
         theme: {
-            control: "color",
-            description: "主題色",
+            control: false,
+            description: "主題色（**尚未實作**：目前設定不會影響樣式）",
             table: {
                 category: "configurations",
                 defaultValue: { summary: "var(--stx-system-primary)" },
+                type: { summary: "string" },
+            },
+        },
+        size: {
+            control: false,
+            description: "尺寸（**尚未實作**）",
+            table: {
+                category: "configurations",
+                defaultValue: { summary: "md" },
+                type: { summary: "string" },
+            },
+        },
+        separator: {
+            control: false,
+            description: "分隔符號（**尚未實作**：目前固定由 CSS 顯示 `/`）",
+            table: {
+                category: "configurations",
+                defaultValue: { summary: "/" },
                 type: { summary: "string" },
             },
         },
@@ -44,7 +63,6 @@ export default {
             { label: "產品詳細", href: "/details" },
             { label: "產品詳細內容" },
         ],
-        theme: "var(--stx-system-primary)",
     },
 };
 
@@ -60,8 +78,9 @@ export const Manual = {
     },
 };
 
-/** 使用 Breadcrumbs.fromElement() — 自動從巢狀 DOM 的 data-route 屬性產生路徑 */
+/** 使用 Breadcrumbs.throughPath() — 自動從巢狀 DOM 的 data-route 屬性產生路徑 */
 export const ThroughPath = {
     render: () => createBreadcrumbsFromElement(),
-    args: {},
+    //此 story 不使用 args，隱藏 Controls 面板
+    parameters: { controls: { disable: true } },
 };

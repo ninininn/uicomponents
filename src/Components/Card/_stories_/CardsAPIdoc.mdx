@@ -13,13 +13,13 @@ import {
 <Title />
 適用 : 資訊面板的資料呈現
 <div className="sb-unstyled alert-msg">
-  <span>卡片元件的呈現方式可能會有多種變化，這邊僅先以基礎**資訊面板**(BasicInfoCard)作為示意說明</span>
+  <span>卡片元件的呈現方式可能會有多種變化，這邊僅先以基礎**資訊面板**(InfoCard)作為示意說明</span>
 </div>
 
 <Primary />
 
 # Controls
-卡片元件設定較為複雜，Controls區塊包含初始化時可設定的相關參數(title, cardSize)及資料設定之參數細節(infoList)。
+卡片元件設定較為複雜，Controls區塊包含初始化時可設定的相關參數(title, cardSize, closable, minimize)及資料設定之參數細節(infoList)。
 
 <Controls />
 
@@ -27,10 +27,11 @@ import {
 
 # Usage API
 
-初始化 BasicInfoCard 元件，帶入 `title`、`infoList`及`cardSize`參數。
+初始化 InfoCard 元件，帶入 `title`、`infoList`及`config`參數。
 
 ```javascript
-new BasicInfoCard(title, infoList, cardSize = 1);
+const card = new InfoCard(title, infoList, config);
+container.appendChild(card.cardContainer); // 或 card.el
 ```
 
 > ### parameters 參數設定
@@ -44,55 +45,78 @@ new BasicInfoCard(title, infoList, cardSize = 1);
 - <span className="sb-unstyled font-black">infoList</span>
   <span className="sb-unstyled data-type arr">array</span>
 
-  各屬性的型別及說明可參考上方Controls區塊；每個`{}`都是一個 row 區塊，排列組成完整資訊面板。
+  各屬性的型別及說明可參考上方Controls區塊；每個`{object}`都是一個 row 區塊，排列組成完整資訊面板。
 
 
   ```javascript
   const infoList = [{
-    blockId: "default", //區塊指定id
+    blockId: "default",           //區塊指定id，也可以作為 deleteBlock/updateLabel 的查找依據
     blockclass: ["flex","gap-4"], //tailwindcss 樣式
-    label: "", //資料標題文字
-    value: "", //資料內容
-    customInner: `<div class="container"></div>`, //直接放入innerHTML或是帶入其他HTMLElement的容器
+    label: "",                    //資料標題文字(string | array)
+    value: "",                    //資料內容(string | number | array)
+    valueId: "",                  //value <span> 的 id(string | array)
+    customInner: `<div class="container"></div>`, //HTML字串、HTMLElement，或兩者組成的陣列
     btn: [ //按鈕清單，每個{}視為一個btn資料
       {
-        text:"", //按鈕文字
-        class:[], //按鈕樣式(預設已經帶入.btn)
-        handler:null //click事件函式
+        text:"",      //按鈕文字
+        class:[],     //按鈕樣式(預設已經帶入.btn)
+        handler:null, //click事件函式，this 綁定為 InfoCard instance
+        id:"", //按鈕id
       }
     ],
-    btngroupClass: "flex-col gap-[4px]",//按鈕群組樣式(string)
+    btngroupClass: "flex-col gap-[4px]",//按鈕群組樣式(以空白分隔的string)
   }];
-  ```  
-  <br />  
+  ```
+  <br />
     <div className="sb-unstyled note-msg">
     <span>label 及 value 屬性傳入型別說明</span>
     <p>原則上一個`{}`內的屬性會視為同一欄(row)，如果要在同一個row顯示多組資料，可以在`label`及`value`屬性帶入array型別的資料。(但上方control處先以單一資料呈現操作)</p>
-    <p>需要注意的是，如果`label`傳入一陣列，那`value`也需要傳入陣列，如果對應資料尚未知，可以先放入`" "`作為替代；然而如果沒有帶入`value`，但是有`customInner`，則預設會直接把 label & customInner 視為同一組。</p>  
+    <p>需要注意的是，如果`label`傳入一陣列，那`value`也需要傳入陣列，如果對應資料尚未知，可以先放入`" "`作為替代；然而如果沒有帶入`value`，但是有`customInner`，則預設會直接把 label & customInner 視為同一組。</p>
     <br/>
     <div className="examples">
       - <span className="sb-unstyled examples-title">label:"A", value:"B"</span>
     </div>
     <div className="examples">
-      - <span className="sb-unstyled examples-title">label:["A", "B"], value:["a", "b"]</span>  
+      - <span className="sb-unstyled examples-title">label:["A", "B"], value:["a", "b"]</span>
     </div>
     <div className="examples">
-      - <span className="sb-unstyled examples-title">label:["A", "B"], value:["a", " "]</span>  
+      - <span className="sb-unstyled examples-title">label:["A", "B"], value:["a", " "]</span>
     </div>
     <div className="examples">
-      - <span className="sb-unstyled examples-title">label:"A", customInner:`<div></div>`</span>  
+      - <span className="sb-unstyled examples-title">label:"A", customInner:`<div></div>`</span>
     </div>
   </div>
 
   <br/>
 
-- <span className="sb-unstyled font-black">cardSize</span>
-  <span className="sb-unstyled data-type num">number</span>  
-  卡片尺寸大小，預設為1(最小)，也可以設定為2或3(全滿)的尺寸。  
+- <span className="sb-unstyled font-black">config</span>
+  <span className="sb-unstyled data-type">object</span>
+  <span> | </span>
+  <span className="sb-unstyled data-type num">number</span>
+
+  卡片設定；如果直接傳入數字，視為 `cardSize`。
+
+  <div className="sb-unstyled table-container overflow-hidden">
+    <table className="sb-unstyled table-content">
+      <thead>
+        <tr className="text-center"><td>option</td><td>default</td><td>type</td><td>descriptions</td></tr>
+      </thead>
+      <tbody>
+        <tr><td className="font-bold">cardSize</td><td>1</td><td>number</td><td>卡片尺寸，1(最小)、2(`md:col-span-2`)、3(`md:col-span-3`，全滿)</td></tr>
+        <tr><td className="font-bold">closable</td><td>true</td><td>boolean</td><td>是否顯示關閉按鈕；點擊後跳出確認視窗，確認後移除卡片</td></tr>
+        <tr><td className="font-bold">minimize</td><td>true</td><td>boolean</td><td>是否顯示縮小按鈕；點擊切換 `data-minimize="mini" | "expand"`</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  ```javascript
+  new BasicInfoCard(title, infoList, { cardSize: 2, closable: false });
+  new BasicInfoCard(title, infoList, 3); // 等同 { cardSize: 3 }
+  ```
 
 <br />
 
-> ### properties 內部屬性 
+> ### properties 內部屬性
 > <span className="sb-unstyled data-type readonly">Read-only</span><span className="sb-unstyled">可以操作的屬性皆須使用methods來更改</span>
 
 <div className="sb-unstyled table-container overflow-hidden">
@@ -109,16 +133,16 @@ new BasicInfoCard(title, infoList, cardSize = 1);
     <tbody>
       <tr>
         <td className="font-bold">UItype</td>
-        <td>Card</td>
+        <td>InfoCard</td>
         <td>string</td>
-        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-        <td>`Card` 類別</td>
+        <td>元件名稱</td>
+        <td>`BaseComponent` 類別</td>
       </tr>
       <tr>
         <td className="font-bold">cardContainer</td>
-        <td>-</td>
+        <td>`<div class="card">`</td>
         <td>HTMLElement</td>
-        <td>當前顯示的圖示，`style`為toggle時才會出現</td>
+        <td>卡片根節點（與 `.el` 相同）</td>
         <td>`Card` 類別</td>
       </tr>
       <tr>
@@ -129,16 +153,32 @@ new BasicInfoCard(title, infoList, cardSize = 1);
         <td>`Card` 類別</td>
       </tr>
       <tr>
+        <td className="font-bold">minimize</td>
+        <td>false</td>
+        <td>boolean</td>
+        <td>目前是否為縮小狀態</td>
+        <td>`Card` 類別</td>
+      </tr>
+      <tr>
+        <td className="font-bold">_config</td>
+        <td>-</td>
+        <td>object</td>
+        <td>合併預設值後的 `{ cardSize, closable, minimize }`</td>
+        <td>`Card` 類別</td>
+      </tr>
+      <tr>
         <td className="font-bold">blocks</td>
         <td>[]</td>
         <td>array</td>
-        <td>記錄此卡片內所有內容區塊</td>
+        <td>記錄此卡片內所有已渲染的區塊節點</td>
+        <td></td>
       </tr>
       <tr>
         <td className="font-bold">infoList</td>
         <td>[]</td>
         <td>array</td>
-        <td>各區塊資料設定</td>
+        <td>整理後的各區塊資料（等同 `_infoStruct.infos`）</td>
+        <td></td>
       </tr>
     </tbody>
   </table>
@@ -148,7 +188,7 @@ new BasicInfoCard(title, infoList, cardSize = 1);
 
 > ### methods 方法
 > 提供外部控制方法調整內部屬性值
-  
+
     <p className="sb-unstyled font-bold text-yellow-500">Quick reference</p>
 
     <div className="sb-unstyled table-container overflow-hidden">
@@ -160,82 +200,90 @@ new BasicInfoCard(title, infoList, cardSize = 1);
         </thead>
         <tbody>
           <tr><td>`.addBlocks(addInfo, options = {})`</td><td>新增項目or欄位</td></tr>
-          <tr><td>`.clearBlocks()`</td><td>清空dataContent</td></tr>
-          <tr><td>`.deleteBlock(label)`</td><td>刪除單一欄位UI&對應資料</td></tr>
-          <tr><td>`.toggleBlock(groupId)`</td><td>切換區塊visible</td></tr>
-          <tr><td>`.updateLabel(labelStr,updateStr)`</td><td>替換指定label的值</td></tr>
+          <tr><td>`.clearBlocks()`</td><td>清空畫面上的區塊（資料保留）</td></tr>
+          <tr><td>`.deleteBlock(labelOrBlockId)`</td><td>刪除單一欄位UI&對應資料</td></tr>
+          <tr><td>`.toggleBlock(groupId)`</td><td>切換群組區塊顯示/隱藏</td></tr>
+          <tr><td>`.updateLabel(labelOrBlockId, updateValue)`</td><td>替換指定欄位的值</td></tr>
         </tbody>
       </table>
     </div>
 
-<span className="sb-unstyled methods">.addBlocks(addInfo, options)</span>
- - **Parameters**  
-    - <span className="sb-unstyled font-black">addInfo</span>
-      <span className="sb-unstyled data-type arr">array</span>  
-      要加入的資訊區塊設定，等同於 `infoList` 參數設定  
-        
-    - <span className="sb-unstyled font-black">options</span>
-      <span className="sb-unstyled data-type">object</span>  
-      onceSetting，是否只新增一次，其他時候則用替換方式取代原內容。  
+以下範例中的 `card` 皆為 `new BasicInfoCard(...)` 建立的 instance。
 
-      - **`once`** 是否只新增一次
-      - **`id`** 當once設定為true時，必須給定id作為groupId  
+<span className="sb-unstyled methods">.addBlocks(addInfo, options)</span>
+ - **Parameters**
+    - <span className="sb-unstyled font-black">addInfo</span>
+      <span className="sb-unstyled data-type arr">array</span>
+      要加入的資訊區塊設定，格式等同 `infoList`
+
+    - <span className="sb-unstyled font-black">options</span>
+      <span className="sb-unstyled data-type">object</span>
+
+      - **`once`** 預設 `false`。設為 `true` 時，會先移除同一個 `id` 的舊區塊再加入，用來「替換」而不是累加
+      - **`id`** 群組 id（會記錄為各 row 的 `_groupId`）；`once: true` 時必填，也可用於 `.toggleBlock()`
 
   ```javascript
-    BasicInfoCard.addBlocks(buildno, { once: true, id:"buildno_1" });
+  card.addBlocks(buildno, { once: true, id: "buildno_1" });
   ```
 <br/>
 <span className="sb-unstyled methods">.clearBlocks()</span>
- - **清空dataContent(僅清空blocks節點，資料仍留存)**  
+ - **清空畫面上的區塊節點，資料仍留存**（之後呼叫其他方法時會依資料重新渲染）
 
 ``` javascript
- BasicInfoCard.clearBlocks(); 
+card.clearBlocks();
 ```
 
-<span className="sb-unstyled methods">.deleteBlock(label)</span>
- - **Parameters**  
- 傳入欄位文字來刪除單一欄位UI&對應資料
- <span className="sb-unstyled alert-msg">須注意是針對單一欄位來做刪除(要有label)!</span>
+<span className="sb-unstyled methods">.deleteBlock(labelOrBlockId)</span>
+ - **Parameters**
+ 傳入欄位的 label 文字（部分符合即可）或 `blockId`，刪除對應欄位的UI&資料
+   - 該欄位的 `label` 為陣列時，只會刪除陣列中符合的那一組 label/value
+   - 找不到 label 時才會用 `blockId` 比對（完全相同），並刪除整個欄位
 
-``` javascript 
- BasicInfoCard.deleteBlock("資料欄位A"); 
-```
-<span className="sb-unstyled methods">.toggleBlock()</span>
- - **parameters**  
- 可以切換同一個card內的group(有點類似tab)；使用`addBlock({once})`後會綁定內部屬性`_groupId`，可以用來切換
 ``` javascript
-BasicInfoCard.toggleBlock("buildno_1");
-```  
-<span className="sb-unstyled methods">.updateLabel(label,updateValue)</span>
- - **Parameters**  
-    - <span className="sb-unstyled font-black">label</span>
-      <span className="sb-unstyled data-type str">string</span>  
-      指定的`label`文字 
-        
+card.deleteBlock("資料欄位A");
+card.deleteBlock("testa"); // blockId
+```
+<span className="sb-unstyled methods">.toggleBlock(groupId)</span>
+ - **Parameters**
+ 切換同一個群組（`addBlocks` 時給定的 `id`）的顯示/隱藏，可重複呼叫切換（有點類似tab）
+``` javascript
+card.toggleBlock("buildno_1"); // 隱藏
+card.toggleBlock("buildno_1"); // 再次顯示
+```
+<span className="sb-unstyled methods">.updateLabel(labelOrBlockId, updateValue)</span>
+ - **Parameters**
+    - <span className="sb-unstyled font-black">labelOrBlockId</span>
+      <span className="sb-unstyled data-type str">string</span>
+      指定的`label`文字（部分符合即可），找不到時改用 `blockId` 比對
+
     - <span className="sb-unstyled font-black">updateValue</span>
-      <span className="sb-unstyled data-type str">string</span>  
+      <span className="sb-unstyled data-type str">string</span>
       要替換的新value
 
- 傳入一個指定的`label`文字，會去替換掉對應的`value`
+ 傳入一個指定的`label`文字，會去替換掉對應的`value`；label 為陣列時只替換對應的那一項
 ``` javascript
-BasicInfoCard.updateLabel("資料欄位A :","更新A");
-```  
----  
+card.updateLabel("資料欄位A","更新A");
+```
+---
 
-# Inherits  
-<div className="sb-unstyled alert-msg">做為`Card`類別的子類別之一，繼承其相關屬性；但資料部分則涉及 `Info` 類別，詳細請見個別說明。</div>  
+# Inherits
+<div className="sb-unstyled alert-msg">做為`Card`類別的子類別之一，繼承其相關屬性；但資料部分則涉及 `Info` 類別，詳細請見個別說明。</div>
 
 > ### Card 類別
 
+```javascript
+new Card(title, config = {});
+```
+
   - #### parameters 參數設定
     - <span className="sb-unstyled font-black">title</span>
-      <span className="sb-unstyled data-type str">string</span>  
+      <span className="sb-unstyled data-type str">string</span>
       卡片標題名稱(Header部分)
 
-    - <span className="sb-unstyled font-black">cardSize</span>
-      <span className="sb-unstyled data-type num">number</span>  
+    - <span className="sb-unstyled font-black">config</span>
+      <span className="sb-unstyled data-type">object</span>
 
-      卡片尺寸設定，由小到大分別為1、2、3 
+      `{ cardSize, closable, minimize }`，說明同上方 config 表格
     <br/>
   - #### properties 內部屬性
     <div className="sb-unstyled table-container overflow-hidden">
@@ -253,11 +301,11 @@ BasicInfoCard.updateLabel("資料欄位A :","更新A");
             <td className="font-bold">UItype</td>
             <td>Card</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+            <td>元件名稱</td>
           </tr>
           <tr>
             <td className="font-bold">cardContainer</td>
-            <td>`<ul/>`標籤元素</td>
+            <td>`<div class="card">`</td>
             <td>HTMLElement</td>
             <td>卡片元素節點</td>
           </tr>
@@ -273,23 +321,29 @@ BasicInfoCard.updateLabel("資料欄位A :","更新A");
             <td>boolean</td>
             <td>是否為縮小狀態</td>
           </tr>
+          <tr>
+            <td className="font-bold">_config</td>
+            <td>-</td>
+            <td>object</td>
+            <td>合併預設值後的設定</td>
+          </tr>
         </tbody>
       </table>
     </div>
 <br/>
 
 > ### Info 類別
-> <span className="sb-unstyled alert-msg">負責整併card資料欄位(不會直接操作到!)</span>  
+> <span className="sb-unstyled alert-msg">負責整併card資料欄位(不會直接操作到!)</span>
 
 ```javascript
-  BasicInfoCard._infoStruct = new Info(infoArray);
+  card._infoStruct = new Info(infoArray);
   //此處的_infoStruct屬性禁止外部取用!
-```  
+```
 
   - #### parameters 參數設定
     - <span className="sb-unstyled font-black">infoArray</span>
-      <span className="sb-unstyled data-type str">array</span>  
-      `BasicInfoCard`傳入的資料設定陣列(infolist)
+      <span className="sb-unstyled data-type arr">array</span>
+      `BasicInfoCard`傳入的資料設定陣列(infoList)
 
     <br/>
 
@@ -306,10 +360,10 @@ BasicInfoCard.updateLabel("資料欄位A :","更新A");
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">originInfos</td>
+            <td className="font-bold">infoProps</td>
             <td>-</td>
             <td>object</td>
-            <td>包裝原始傳入的infoList設定</td>
+            <td>依屬性分組的資料（`{ blockId: [], label: [], value: [], ... }`），用來查找欄位</td>
           </tr>
           <tr>
             <td className="font-bold">rowNum</td>
@@ -318,10 +372,16 @@ BasicInfoCard.updateLabel("資料欄位A :","更新A");
             <td>紀錄資料區塊數量</td>
           </tr>
           <tr>
-            <td className="font-bold">rows</td>
+            <td className="font-bold">infos</td>
             <td>[]</td>
             <td>array</td>
-            <td>儲存整理後的各區塊資料物件</td>
+            <td>儲存整理後的各區塊資料物件（含 `_groupId`、`_visible`）</td>
+          </tr>
+          <tr>
+            <td className="font-bold">uuid</td>
+            <td>-</td>
+            <td>string</td>
+            <td>此資料結構的唯一識別碼</td>
           </tr>
         </tbody>
       </table>

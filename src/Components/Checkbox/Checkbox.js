@@ -52,7 +52,7 @@ export class Checkbox extends BaseComponent {
     // 把 inputElem 傳入作為 this._elem
     super(inputElem, defaultTheme);
     this.UItype = "Checkbox";
-    this.options = Object.assign({}, checkboxDefaultConfig,options);
+    this.options = Object.assign({}, checkboxDefaultConfig, options);
     this.defaultTheme = options.theme || defaultTheme;
     this.inputValue = this._defineInputValue(
       this.options.style,
@@ -93,6 +93,7 @@ export class Checkbox extends BaseComponent {
     this._elem.type = "checkbox";
     this._elem.checked = this.options.checked;
     this._elem.value = this.inputValue;
+    if (this.name) this._elem.name = this.name;
     Dom.addClass(this._elem, this.options.classes);
     Dom.setDataAttr(this._elem, "checkstyle", this.options.style || "default");
     // 2. theme設定
@@ -109,10 +110,16 @@ export class Checkbox extends BaseComponent {
             this.options.value
           ).displayText
         );
-        this.label.replaceChild(titlenode, this.label.childNodes[1]);
+        if (this.label.childNodes[1]) {
+          this.label.replaceChild(titlenode, this.label.childNodes[1]);
+        } else {
+          this.label.appendChild(titlenode);
+        }
         break;
       case "toggle":
-        Dom.setProp(this.label, "--toggle-img", `url(${this.activeImg})`);
+        if (this.activeImg) {
+          Dom.setProp(this.label, "--toggle-img", `url(${this.activeImg})`);
+        }
         break;
       case "tag":
         //label classes:input-label,input-tag-group
@@ -162,7 +169,7 @@ export class Checkbox extends BaseComponent {
     if (style !== "toggle") return;
 
     let state = checkedState ? 0 : 1;
-    return this.options.checkImg[state];
+    return this.options.checkImg?.[state];
   }
 
   //內部控制-切換inputValue
@@ -173,7 +180,6 @@ export class Checkbox extends BaseComponent {
     if (style === "switch") {
       const titleText = title.trim().split("|");
       const currentValue = value ? value.trim().split("|") : titleText;
-      console.log(currentValue);
       displayText = titleText[onoff] || displayText || "";
       inputValue = currentValue[onoff] || displayText || " ";
     } else {
@@ -267,20 +273,15 @@ export class CheckboxGroup extends BaseComponent {
   }
   //內部控制-渲染樣式
   render() {
-    this.groupContainer.className = "checkbox-group w-full grid grid-cols-2";
+    Dom.addClass(this.groupContainer, ["checkbox-group", "w-full", "grid", "grid-cols-2"]);
   }
 
   //外部控制-取得group內指定input的value
   //應該要回傳一組物件{name,value}，讓後續可以直接取用
   getValue(name) {
     if (name) {
-      let nameValuePair = {};
-      for (let item of this.items) {
-        if (!item.name || item.name !== name) break;
-        nameValuePair.name = item.name;
-        nameValuePair.value = item.getValue();
-      }
-      return nameValuePair;
+      const item = this.items.find((itm) => itm.name === name);
+      return item ? { name: item.name, value: item.getValue() } : {};
     } else {
       let allPairs = [];
       for (let item of this.items) {

@@ -2,7 +2,7 @@ import { BaseComponent } from "../BaseCompo";
 import { Dom } from "../../Utils/Dom";
 
 const defaultBreadConfig = {
-    paths: [], // [{ label, href?, handler? }] - 三者互斥：href → <a>、handler → <button>、兩者都沒有 → 當前頁純文字
+    paths: [], // [{ label, href?, handler? }] - href → <a>、handler → <button>、兩者都沒有 → 純文字；最後一項一律為當前頁純文字
     theme: 'var(--stx-system-primary)',
     size: 'md',
     separator: '/', //分隔符號
@@ -20,14 +20,10 @@ export class Breadcrumbs extends BaseComponent {
     /**
      * 從指定 DOM 元素往上遍歷，自動收集有 data-route 屬性的祖先節點，建立麵包屑
      * @param {HTMLElement} currentEl - 當前所在的最深層導覽節點
-     * @param {string} attr - 識別導覽節點的 data attribute 名稱，預設 'data-route'
-     * @returns {Breadcrumbs}
-     */
-    /**
-     * @param {HTMLElement} currentEl
      * @param {object} [options]
      * @param {string} [options.attr='data-route'] - 識別導覽節點的 data attribute
      * @param {function} [options.onNavigate] - 點擊非當前頁時的 callback，接收對應的 HTMLElement
+     * @returns {Breadcrumbs}
      */
     static throughPath(currentEl, { attr = 'data-route', onNavigate } = {}) {
         const nodes = [];

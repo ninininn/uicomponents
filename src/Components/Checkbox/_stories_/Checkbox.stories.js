@@ -1,6 +1,4 @@
 import { fn, expect } from "storybook/test";
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from "storybook/actions";
 
 import { createCheckbox } from './CheckboxStory';
 import "../Checkbox.css";
@@ -19,10 +17,7 @@ export default {
       page: CheckboxAPIdoc,
     },
   },
-  // decorators: [withActions],
   render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    // return `<div>${label}</div>`;
     let checkboxInstance = createCheckbox({ ...args });
     if (checkboxInstance.UItype ==="Checkbox"){
       return checkboxInstance.container;
@@ -37,35 +32,35 @@ export default {
       description: "checked狀態",
       table: {
         category: "options parameter",
-        readOnly: true,
-        defaultValue: { summary: "false" },
+        defaultValue: { summary: "true" },
         type: { summary: "boolean" },
       },
     },
     value: {
       control: "text",
       // type: { required: true },
-      description: "`<input/>`的 value 值，如果沒有特別設定則是直接套用`title`的值",
+      description: "`<input/>`的 value 值，如果沒有特別設定則是直接套用`title`的值；switch 樣式可用 `|` 分隔 checked/unchecked 兩種值",
       table: {
         category: "options parameter",
-        defaultValue: { summary: "null" },
+        defaultValue: { summary: '""' },
         type: { summary: "string | number" },
       },
     },
     name: {
       control: "text",
-      description: "input標籤的name attribute",
+      description: "`<input/>`的 name attribute；傳入的 `<input/>` 本身已有 name 時以它為主。CheckboxGroup 的 `getValue(name)` 以此查找",
       table: {
         category: "options parameter",
+        defaultValue: { summary: "null" },
         type: { summary: "string" },
       },
     },
     theme: {
       control: "color",
-      description: "色系控制，可以傳入HEX色碼",
+      description: "色系控制，可以傳入HEX色碼；`disabled` 為 true 時固定為 `#808080`",
       table: {
         category: "options parameter",
-        subcategory: "Inherits BaseComponent",
+        defaultValue: { summary: "var(--color-yellow-500)" },
         type: { summary: "string" },
       },
     },
@@ -74,24 +69,24 @@ export default {
       control: "select",
       options: ["眼睛組合", "愛心組合", "信封組合"],
       mapping: {
-        "眼睛組合": ["../../../../public/eye.svg", "../../../../public/eye-off.svg"],
-        "愛心組合": ["../../../../public/heart.svg", "../../../../public/heart-off.svg"],
-        "信封組合": ["../../../../public/envelope.svg", "../../../../public/envelope-open.svg"],
+        "眼睛組合": ["/eye.svg", "/eye-off.svg"],
+        "愛心組合": ["/heart.svg", "/heart-off.svg"],
+        "信封組合": ["/envelope.svg", "/envelope-open.svg"],
       },
       if: { arg: "style", eq: "toggle" },
-      description: "[僅限toggle樣式更改] 更換為自訂圖標，傳入自訂圖標檔案路徑，以陣列傳入",
+      description: "[僅限toggle樣式] 圖標路徑陣列 `[checked 圖, unchecked 圖]`；未設定時不顯示圖標",
       table: {
         category: "options parameter",
-        defaultValue: { summary: "eye" },
-        type: { summary: "[./path/img.png,./path/img2.png]" },
+        defaultValue: { summary: "null" },
+        type: { summary: "[string, string]" },
       },
     },
     classes: {
-      control: { type: "array" },
-      description: "checkbox classes，每個class以tailwindcss property放入",
+      control: "object",
+      description: "`<input/>` 的 classes 陣列（會覆蓋預設值，需自行保留 `checkbox`）",
       table: {
         category: "options parameter",
-        defaultValue: { summary: "checkbox" },
+        defaultValue: { summary: '["checkbox"]' },
         type: { summary: "array" },
       },
     },
@@ -108,11 +103,10 @@ export default {
     title: {
       control: { type: "text" },
       if: { arg: "style", neq: "toggle" },
-      description: "`<label/>`文字內容，當style為toggle時則不會顯示",
+      description: "`<label/>`文字內容，當style為toggle時則不會顯示；switch 樣式可用 `|` 分隔 checked/unchecked 兩種文字",
       table: {
-        // type: { required: true },
         category: "options parameter",
-        defaultValue: { summary: "null" },
+        defaultValue: { summary: '""' },
         type: { summary: "string" },
       },
     },
@@ -128,22 +122,27 @@ export default {
       },
     },
     handlers: {
-      action: "change",
-      control: "function",
-      description: "作為change事件函式傳入",
+      control: false,
+      description: "change 時呼叫，參數為目前的 checked 狀態 `(checked: boolean) => void`",
       table: {
-        // type: { required: true },
         category: "options parameter",
         defaultValue: { summary: "null" },
         type: { summary: "function" },
       },
     },
+    checkboxGroup: {
+      control: "boolean",
+      description: "[僅 Storybook 示意] 以 CheckboxGroup 包裝並加入兩個示意選項",
+      table: {
+        category: "storybook only",
+        defaultValue: { summary: "false" },
+        type: { summary: "boolean" },
+      },
+    },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
   args: {
-    // handlers: action("change"),
-    checkboxGroup:false,
+    handlers: fn(),
+    checkboxGroup: false,
   },
 };
 
@@ -156,13 +155,27 @@ export const defaultCheckbox = {
     value: "default", //<input/>的value attribute
     checked: true,
     theme: "#61d45b", //預設顏色
-    checkImg: ["/eye.svg", "/eye-off.svg"], //check圖標
+    checkImg: "眼睛組合", //check圖標(對應 mapping)
     classes: ["checkbox"],
     disabled: false,
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
+  play: async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByLabelText("一般勾選框");
+    await expect(input.name).toBe("testing");
+    await expect(input.checked).toBe(args.checked);
+
+    //切換一次確認 handlers，再切回來，讓畫面與 controls 的 checked 保持一致
+    await userEvent.click(input);
+    await expect(args.handlers).toHaveBeenLastCalledWith(!args.checked);
+    await userEvent.click(input);
+    await expect(args.handlers).toHaveBeenLastCalledWith(args.checked);
+    await expect(input.checked).toBe(args.checked);
+  },
+};
+
+export const toggleWithoutImg = {
+  args: {
+    style: "toggle",
+    checked: true,
+  },
 };

@@ -8,7 +8,7 @@ import { Select } from "./Components/Select/Select";
 import { ColorPicker } from "./Components/ColorPicker/ColorPicker";
 import { Notification } from "./Components/Notification/Notification";
 import { Slider } from "./Components/Slider/Slider";
-import { BasicInfoCard } from "./Components/Card/Cards";
+import { InfoCard } from "./Components/Card/Cards";
 import { Tabs } from "./Components/Tabs/Tabs";
 import { Table } from "./Components/Table/Table";
 import { tools } from "./Utils/Utils";
@@ -30,11 +30,11 @@ const UIcompos = {
   dropdown: Dropdown,
   notification: Notification,
   slider: Slider,
-  card: BasicInfoCard,
+  card: InfoCard,
   dom: Dom,
   colorpicker: ColorPicker,
   draggable: DraggableItem,
   tabs: Tabs
 };
 
-export { UIcompos as default, Checkbox, Select, Dropdown, Table, Slider, Notification, ColorPicker, BasicInfoCard, DraggableItem, Tabs, Palette, Dom, tools, BaseComponent, createSignal, createEffect, computed };
+export { UIcompos as default, Checkbox, Select, Dropdown, Table, Slider, Notification, ColorPicker, InfoCard, DraggableItem, Tabs, Palette, Dom, tools, BaseComponent, createSignal, createEffect, computed };

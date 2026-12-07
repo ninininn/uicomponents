@@ -10,7 +10,12 @@ var defaultCardConfig = {
 };
 
 export class Card extends BaseComponent {
-  constructor(title, { cardSize, closable, minimize }) {
+  constructor(title, config = {}) {
+    const {
+      cardSize = defaultCardConfig.cardSize,
+      closable = defaultCardConfig.closable,
+      minimize = defaultCardConfig.minimize,
+    } = config;
     let cardContainer = document.createElement("div");
     cardContainer.classList.add("card");
 
@@ -92,7 +97,7 @@ export class Card extends BaseComponent {
         .addEventListener("click", closeNotify.bind(this));
 
       function closeNotify() {
-        Notification.modal(this.cardContainer.querySelector(".closeBtn"), {
+        Notification.modal({
           msgContent: "確定關閉此資料區塊? 關閉後須重新查詢",
           placement: "center",
           confirm: [
@@ -103,19 +108,19 @@ export class Card extends BaseComponent {
           ],
           cancel: "取消",
           backdropClasses: "bg-gray-800/50",
-        });
+        }, this.cardContainer.querySelector(".closeBtn"));
       }
     }
   }
 }
 
-export class BasicInfoCard extends Card {
+export class InfoCard extends Card {
   constructor(title, infoList, config = defaultCardConfig) {
-    let _config;
-    if (typeof (config) === 'number') _config.cardSize = config;
-    _config = Object.assign({}, defaultCardConfig, config);
+    //第三參數可以是數字(cardSize)或 config 物件
+    const _config = typeof config === "number" ? { cardSize: config } : config;
 
     super(title, _config);
+    this.UItype = "InfoCard";
     this._infoStruct = new Info(infoList);
     this.infoList = this._infoStruct.infos;
     // this.infoList = infoList; // 傳進來的 infoListTemp
@@ -362,9 +367,8 @@ export class BasicInfoCard extends Card {
    */
   toggleBlock(groupId) {
     this._infoStruct.toggle(groupId);
-    this.blocks.forEach((block) => {
-      if (block.id === groupId) block.classList.add("hidden");
-    });
+    this.infoList = this._infoStruct.infos;
+    this._render();
   }
 
   /**
@@ -522,7 +526,8 @@ class Info {
     let valueIndex = this.getInfoKeys("label").findIndex((val) =>
       val.includes(label)
     );
-    if (valueIndex < 0) {
+    const matchedByLabel = valueIndex >= 0;
+    if (!matchedByLabel) {
       //check blockId
       valueIndex = this.getInfoKeys("blockId").findIndex(
         (val) => val === label
@@ -531,48 +536,40 @@ class Info {
         console.error("沒有對應的block");
         return;
       }
-    } else {
-      //check if innerArray
-      if (Array.isArray(this.getInfoKeys("label")[valueIndex])) {
-        //is in innerArray
-        let innerIndex = this.getInfoKeys("label")[valueIndex].findIndex(
-          (val) => val.includes(label)
-        );
-        //value&label要對應修改
-        this.getInfoKeys("label")[valueIndex] = this.getInfoKeys("label")[
-          valueIndex
-        ].filter((val, index) => index !== innerIndex);
-        this.getInfoKeys("value")[valueIndex] = this.getInfoKeys("value")[
-          valueIndex
-        ].filter((val, index) => index !== innerIndex);
-
-        if (this.getInfoKeys("label")[valueIndex].length === 1) {
-          //只剩一個可以扁平化
-          this.getInfoKeys("label")[valueIndex] =
-            this.getInfoKeys("label")[valueIndex].toString();
-          this.getInfoKeys("value")[valueIndex] =
-            this.getInfoKeys("value")[valueIndex].toString();
-          this.infos[valueIndex].label = this.getInfoKeys("label")[valueIndex];
-          this.rows[valueIndex].value = this.getInfoKeys("value")[valueIndex];
-        } else {
-          this.rows[valueIndex].label = this.getInfoKeys("label")[
-            valueIndex
-          ].filter((val, index) => index !== innerIndex);
-          this.rows[valueIndex].value = this.getInfoKeys("value")[
-            valueIndex
-          ].filter((val, index) => index !== innerIndex);
-        }
-      } else {
-        for (let prop in this.infoProps) {
-          this.infoProps[prop] = this.infoProps[prop].filter(
-            (arr, index) => index !== valueIndex
-          );
-        }
-        this.rowNum = this.rowNum - 1;
-        this.infos = this.infos.filter((info, index) => index !== valueIndex);
-      }
     }
-    console.log("after delete:", this.infoProps);
+
+    //label 為陣列時，只刪除陣列中對應的那一組 label/value
+    if (matchedByLabel && Array.isArray(this.getInfoKeys("label")[valueIndex])) {
+      const labels = this.getInfoKeys("label");
+      const values = this.getInfoKeys("value");
+      const innerIndex = labels[valueIndex].findIndex((val) =>
+        val.includes(label)
+      );
+      labels[valueIndex] = labels[valueIndex].filter(
+        (val, index) => index !== innerIndex
+      );
+      values[valueIndex] = Array.isArray(values[valueIndex])
+        ? values[valueIndex].filter((val, index) => index !== innerIndex)
+        : values[valueIndex];
+
+      if (labels[valueIndex].length === 1) {
+        //只剩一個可以扁平化
+        labels[valueIndex] = labels[valueIndex].toString();
+        values[valueIndex] = values[valueIndex].toString();
+      }
+      this.infos[valueIndex].label = labels[valueIndex];
+      this.infos[valueIndex].value = values[valueIndex];
+      return;
+    }
+
+    //刪除整個欄位
+    for (let prop in this.infoProps) {
+      this.infoProps[prop] = this.infoProps[prop].filter(
+        (arr, index) => index !== valueIndex
+      );
+    }
+    this.rowNum = this.rowNum - 1;
+    this.infos = this.infos.filter((info, index) => index !== valueIndex);
   }
 
   /**
@@ -590,7 +587,7 @@ class Info {
    */
   toggle(groupId) {
     this.infos.forEach((infoObj) => {
-      let isVisible = infoObj._visible || true;
+      let isVisible = infoObj._visible ?? true;
       if (infoObj._groupId === groupId) infoObj._visible = !isVisible;
     });
   }
@@ -636,33 +633,6 @@ class Info {
   }
 }
 
-let testCard = [
-  {
-    blockId: "testa",
-    updateInfo: "統計範圍內(橘框虛線)建物資料數量：",
-    value: 1,
-    btn: [
-      { text: "btn01", class: ["a", "b", "c"] },
-      { text: "btn01", class: ["a", "b", "c"] },
-    ],
-    btngroupClass: "a b c",
-  },
-  {
-    blockId: "testb",
-    label: "平均屋齡：",
-    value: `1`,
-    blockclass: ["test-class"],
-  },
-  {
-    label: ["最大值", "最小值"],
-    value: [2, 3],
-  },
-  {
-    blockclass: ["flex", "flex-col", "tips-container", "text-sm"],
-    customInner: `<span>＊計算可能受到建築完成日未填寫影響，數據僅供參考</span><span>檢視屋齡分布可操作[交易安全]></span><a class="text-btn" href="javascript:overnav(555);">[建物屋齡模擬]</a>`,
-  },
-];
-
 //圖例card
 export class LevelCard {
   constructor({ labels, legends }) {
@@ -694,9 +664,3 @@ export class LevelCard {
     }
   }
 }
-
-let testLevelCard = new LevelCard({
-  labels: ["a", "b", "c"],
-  legends: ["bg-red-700", "bg-green-500", "bg-blue-500"],
-});
-// console.log(testLevelCard);

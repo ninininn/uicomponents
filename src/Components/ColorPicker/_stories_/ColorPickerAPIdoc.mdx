@@ -36,12 +36,18 @@ let colorA = new ColorPicker(config);
 各屬性的型別及說明可參考上方**Controls區塊**。  
 
   ```javascript
+    // 以下為預設值
     const initConfig = {
-      limits: 1,                              //選擇器可以儲存數量
-      mode: "hsl",                            //色彩模式(hsl/rgb/hex)
-      defaults : ["#878787","#474747"]    //預設顏色
+      limits: 5,                              //選擇器可以儲存數量
+      mode: "hex",                            //色彩模式(hsl/rgb/hex)
+      defaults: ["#878787","#474747"],        //預設顏色
+      handler: undefined,                     //(color) => void，顏色變動時呼叫，this 為 instance
     };
+    const picker = new ColorPicker(initConfig);
+    container.appendChild(picker.el);
   ```  
+
+  `handler` 觸發時機：拖曳選色面板時、按下面板確認按鈕時、點擊元件外部關閉面板時；參數為依 `mode` 轉換後的色碼字串。
 <br/>
 
 > ### properties 內部屬性  
@@ -66,10 +72,10 @@ let colorA = new ColorPicker(config);
             <td>hsl | rgb | hex</td>
           </tr>
           <tr>
-            <td className="font-bold text-center">defaultColors</td>
-            <td className="text-center">-</td>
+            <td className="font-bold text-center">defaults</td>
+            <td className="text-center">`config.defaults`</td>
             <td className="text-center">array</td>
-            <td>預設顏色</td>
+            <td>預設顏色（已轉為 mode 格式、依 limits 截斷），`reset()` 時回復成此值</td>
           </tr>
           <tr>
             <td className="font-bold text-center">colors</td>
@@ -81,7 +87,7 @@ let colorA = new ColorPicker(config);
             <td className="font-bold text-center">current</td>
             <td className="text-center">-</td>
             <td className="text-center">string</td>
-            <td>目前選定的顏色</td>
+            <td>目前選定的顏色（getter 依 mode 回傳色碼字串；setter 可傳入任一格式色碼）</td>
           </tr>
           <tr>
             <td className="font-bold text-center">_config <span class="sb-unstyled data-type readonly">Read-only</span></td>
@@ -90,10 +96,10 @@ let colorA = new ColorPicker(config);
             <td>設定值</td>
           </tr>
           <tr>
-            <td className="font-bold text-center">_picker <span class="sb-unstyled data-type readonly">Read-only</span></td>
+            <td className="font-bold text-center">panel <span class="sb-unstyled data-type readonly">Read-only</span></td>
             <td className="text-center">-</td>
             <td className="text-center">HTMLElement</td>
-            <td>pickerPanel元素節點</td>
+            <td>選色面板元素節點（getter，內部為 `_panel`）</td>
           </tr>
           <tr>
             <td className="font-bold text-center">_current <span class="sb-unstyled data-type readonly">Read-only</span></td>
@@ -118,11 +124,14 @@ let colorA = new ColorPicker(config);
       </tr>
     </thead>
     <tbody>
-      <tr><td>`.el`</td><td>回傳此元件 DOM 節點元素</td><td>`BaseComponent`</td></tr>
-      <tr><td>`.getColorClass(value)`</td><td>回傳一個新的`Color`類別物件</td></tr>
-      <tr><td>`.syncColorBase()`</td><td>取得最新current屬性並轉為hsl</td></tr>
-      <tr><td>`.reset()`</td><td>回復初始值(如果新增多個顏色則會一併移除新加的顏色)</td></tr>
-      <tr><td>`.updateDefaults(update)`</td><td>重新設置(更新)預設值</td></tr>
+      <tr><td>`.el`（getter）</td><td>回傳此元件 DOM 節點元素</td><td>`BaseComponent`</td></tr>
+      <tr><td>`.getColor()`</td><td>回傳目前選定的顏色（依 mode 格式的色碼字串，等同 `.current`）</td><td></td></tr>
+      <tr><td>`.setMain(color)`</td><td>設定目前選定的顏色並更新面板</td><td></td></tr>
+      <tr><td>`.getColorClass(value)`</td><td>傳入色碼，回傳一個新的`Color`類別物件</td><td></td></tr>
+      <tr><td>`.syncColorBase()`</td><td>回傳目前顏色的 `{ h, s, l, a }`</td><td></td></tr>
+      <tr><td>`.reset()`</td><td>回復為 `defaults`（新增的顏色會一併移除）</td><td></td></tr>
+      <tr><td>`.undoColors()`</td><td>取消面板上的調整，回復目前色塊原本的顏色</td><td></td></tr>
+      <tr><td>`.updateDefaults(update)`</td><td>更新 `defaults`（不會立即重新渲染，下次 `reset()` 時生效）</td><td></td></tr>
     </tbody>
   </table>
 </div>  
@@ -150,16 +159,18 @@ let palette = Palette(config);
 各屬性的型別及說明可參考上方**Controls區塊**。  
 
   ```javascript
+    // 以下為預設值
     const initConfig = {
       colorCounts: 1,                              //需要的色碼數量
-      colorMode: "hsl",                            //色彩模式(hsl/rgb/hex)
+      colorMode: "hex",                            //色彩模式(hsl/rgb/hex)
       alpha: 1,                                   //透明度
       style: "random",                            //樣式
-      tone:null,                                  //指定色系
-      saturationFixed: false,                     //是否固定飽和度
-      lightnessFixed: false,                      //是否固定明度
-      offset: 10,                                 //偏移量(暫時先不要用)
+      tone: "(隨機)",                              //指定色系；未設定時於模組載入時隨機選定
+      saturationFixed: false,                     //固定飽和度：false 或 0~100 的數值
+      lightnessFixed: false,                      //固定明度：false 或 0~100 的數值
+      offset: 10,                                 //style 非 random 時，顏色之間的最小色相差
     };
+    const colors = Palette(initConfig); // 回傳色碼字串陣列，依視覺亮度由淺到深排序
   ```  
 <br/>
     <div className="sb-unstyled table-container">
@@ -182,7 +193,7 @@ let palette = Palette(config);
           </tr>
           <tr>
             <td className="font-bold text-center">colorMode</td>
-            <td className="text-center">hsl</td>
+            <td className="text-center">hex</td>
             <td className="text-center">string</td>
             <td>色彩模式</td>
             <td>hsl | rgb | hex</td>
@@ -202,9 +213,9 @@ let palette = Palette(config);
           </tr>
           <tr>
             <td className="font-bold text-center">tone</td>
-            <td className="text-center">-</td>
+            <td className="text-center">隨機</td>
             <td className="text-center">string</td>
-            <td>指定色系</td>
+            <td>指定色系（模組載入時隨機選定一個預設值）</td>
             <td>red | yellow | green | cyan | blue | purple</td>
           </tr>
           <tr>
@@ -218,6 +229,12 @@ let palette = Palette(config);
             <td className="text-center">false</td>
             <td className="text-center">boolean | number</td>
             <td>是否統一明度</td>
+          </tr>
+          <tr>
+            <td className="font-bold text-center">offset</td>
+            <td className="text-center">10</td>
+            <td className="text-center">number</td>
+            <td>style 非 random 時，顏色之間的最小色相差</td>
           </tr>
         </tbody>
       </table>

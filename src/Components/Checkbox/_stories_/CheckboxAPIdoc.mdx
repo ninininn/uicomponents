@@ -26,10 +26,12 @@ import {
 
 # Usage API
 
-初始化 Checkbox 元件，帶入 `element`、`options` 參數，並設定options屬性
+初始化 Checkbox 元件，帶入 `element`、`options` 參數，並設定options屬性；`element` 可省略，省略時會自動建立 `<input/>` 與 `<label/>`。
 
 ```javascript
-new Checkbox(element, (options = {}));
+const checkbox = new Checkbox(element, options);
+const checkbox = new Checkbox(options); // 不傳 element
+container.appendChild(checkbox.container);
 ```
 
 > ### parameters 參數設定
@@ -53,16 +55,18 @@ new Checkbox(element, (options = {}));
   各屬性的型別及說明可參考上方Controls區塊
 
   ```javascript
+  // 以下為預設值
   const options = {
-    style: "default", //樣式
-    title: "一般勾選框", //文字
+    style: "default", //樣式：default | switch | toggle | tag
+    title: "", //文字
     value: "", //<input/>的value attribute
+    name: null, //<input/>的name attribute
     checked: true,
-    theme: "var(--color-blue-500)", //預設顏色
-    checkImg: ["../../../../public/eye.svg", "../../../../public/eye-off.svg"], //check圖標
-    classes: ["checkbox"],
+    theme: "var(--color-yellow-500)", //預設顏色；disabled 為 true 時固定為 #808080
+    checkImg: null, //toggle 樣式的圖標 [checked圖, unchecked圖]，例：["/eye.svg", "/eye-off.svg"]
+    classes: ["checkbox"], //<input/>的classes(會覆蓋預設值)
     disabled: false,
-    handlers: null,
+    handlers: null, //(checked: boolean) => void，change 時呼叫
   };
   ```  
   <br />
@@ -131,9 +135,9 @@ new Checkbox(element, (options = {}));
       </tr>
       <tr>
         <td className="font-bold">defaultTheme</td>
-        <td>--themeColor</td>
+        <td>`options.theme`</td>
         <td>string</td>
-        <td>初始主題色系</td>
+        <td>初始主題色系（寫入 `<label/>` 的 `--themeColor`）</td>
       </tr>
       <tr>
         <td className="font-bold">label</td>
@@ -145,7 +149,13 @@ new Checkbox(element, (options = {}));
         <td className="font-bold">name</td>
         <td>null</td>
         <td>string</td>
-        <td>記錄此元件`<input/>`標籤的name屬性</td>
+        <td>`<input/>`的name屬性；優先使用傳入 `<input/>` 原有的 name，其次為 `options.name`</td>
+      </tr>
+      <tr>
+        <td className="font-bold">handlers</td>
+        <td>undefined</td>
+        <td>function</td>
+        <td>`options.handlers`，change 時以目前 checked 狀態呼叫</td>
       </tr>
       <tr>
         <td className="font-bold">options</td>
@@ -178,22 +188,25 @@ new Checkbox(element, (options = {}));
           </tr>
         </thead>
         <tbody>
-          <tr><td>`.el`</td><td>取得該元件渲染的DOM節點元素</td><td>`BaseComponent`</td></tr>
+          <tr><td>`.el`（getter）</td><td>取得元件的 `<input/>` 節點</td><td>`BaseComponent`</td></tr>
+          <tr><td>`.render()`</td><td>依目前 options 重新渲染</td><td></td></tr>
           <tr><td>`.changeTheme(HEXstring)`</td><td>更改主題色</td></tr>
           <tr><td>`.setDisabled(boolean)`</td><td>更改顯示/操作與否</td></tr>
           <tr><td>`.getValue()`</td><td>回傳`<input/>` value值</td></tr>
           <tr><td>`.getChecked()`</td><td>回傳`<input/>` checked值</td></tr>
-          <tr><td>`.setValue(value)`</td><td>傳入要設定`<input/>` value值</td></tr>
+          <tr><td>`.setValue(value)`</td><td>暫時寫入 value 並重新渲染；最終 value 仍依 title/value 規則計算（見下方說明）</td></tr>
           <tr><td>`.setChecked(boolean)`</td><td>傳入要設定checked值</td></tr>
         </tbody>
       </table>
     </div>
 
+以下範例中的 `checkbox` 為 `new Checkbox(...)` 建立的 instance。
+
 <span className="sb-unstyled methods">.el</span>
  - **Returns**  
-回傳主元件的DOM節點(HTMLElement) - `<input/>`  
+回傳主元件的DOM節點(HTMLElement) - `<input/>`；要放進畫面時請使用 `.container`
 ``` javascript 
-Checkbox.el; 
+checkbox.el; 
 ```  
 <span className="sb-unstyled methods">.changeTheme(HEXstring)</span>
  - **Parameters**  
@@ -201,20 +214,21 @@ Checkbox.el;
 
 <div className="sb-unstyled alert-msg">當disabled狀態為true時禁止修改(會跳出錯誤通知)</div>
 ``` javascript
- Checkbox.changeTheme("#8ecb28"); 
+ checkbox.changeTheme("#8ecb28"); 
 ```
 
 <span className="sb-unstyled methods">.setDisabled(boolean)</span>
 <span className="sb-unstyled methods">.setValue(value)</span>
 <span className="sb-unstyled methods">.setChecked(boolean)</span>
  - **Parameters**  
- 傳入boolean值更改disabled、checked狀態；傳入任一值更改`<input/>`的value值
-``` javascript 
-// ...init Checkbox
+ 傳入boolean值更改disabled、checked狀態。
 
-Checkbox.setDisabled(false);
-Checkbox.setValue(value);
-Checkbox.setChecked(true);
+<div className="sb-unstyled alert-msg">`setValue(value)` 會先把值寫入 `inputValue`，但隨後重新渲染時，`inputValue` 會依 `options.title`、`options.value` 與 checked 狀態重新計算並覆蓋（規則見上方「title及value判斷說明」），因此呼叫後 `getValue()` 與 `<input/>` 的 value 不會變成傳入的值。</div>
+
+``` javascript 
+checkbox.setDisabled(false);
+checkbox.setValue("A");
+checkbox.setChecked(true);
 
 ```
 <span className="sb-unstyled methods">.getValue()</span>
@@ -222,8 +236,8 @@ Checkbox.setChecked(true);
  - **Returns**  
  分別回傳`<input/>`的value及checked值
 ``` javascript
-Checkbox.getValue(); //""
-Checkbox.getChecked(); //true
+checkbox.getValue(); //""
+checkbox.getChecked(); //true
 ```  
 ---  
 
@@ -246,7 +260,7 @@ new CheckboxGroup(name, container);
 - <span className="sb-unstyled font-black">container</span>
   <span className="sb-unstyled data-type element">HTMLElement</span>  
 
-  傳入`<ul/>`標籤元素節點，如果沒有傳入則會自動建立一個
+  傳入`<ul/>`標籤元素節點，如果沒有傳入則會自動建立一個；元件會在容器上加上 `checkbox-group w-full grid grid-cols-2`（保留原有的 class）
     ```html
     <!-- 基本靜態結構 -->
     <ul class="checkbox-group">
@@ -318,7 +332,7 @@ new CheckboxGroup(name, container);
           </tr>
         </thead>
         <tbody>
-          <tr><td>`.el`</td><td>取得該元件渲染的DOM節點元素</td><td>`BaseComponent`</td></tr>
+          <tr><td>`.el`（getter）</td><td>取得群組容器節點</td><td>`BaseComponent`</td></tr>
           <tr><td>`.getValue(name)`</td><td>取得群組內對應name屬性的`<input/>`value-pair 物件</td></tr>
           <tr><td>`.addCheckItems(item)`</td><td>在群組內加入新的Checkbox元件</td></tr>
         </tbody>
@@ -329,17 +343,17 @@ new CheckboxGroup(name, container);
  - **Returns**  
 回傳主元件的DOM節點(HTMLElement) - `<ul/>`  
 ``` javascript 
-CheckboxGroup.el; 
+group.el; 
 ```  
 
 <span className="sb-unstyled methods">.getValue(name)</span>
  - **Paramenters**  
  可以單獨傳入指定 name attribute
  - **Returns**  
- 如果有傳入指定參數則會回傳一組對應`name`的 name-value pair 物件，可以作為後續使用；沒有傳入參數則是回傳一個包含所有 checkbox instance 的 name-value pair 的陣列。
+ 有傳入 name 時，回傳第一個 `name` 相同的 Checkbox 的 name-value pair 物件（找不到時回傳 `{}`）；沒有傳入參數則回傳所有 Checkbox 的 name-value pair 陣列。
 ``` javascript
-CheckboxGroup.getValue("test"); //{name: "test", value: ""}
-CheckboxGroup.getValue(); //[{name: "test", value: ""},{name: "A", value: "A"}]
+group.getValue("test"); //{name: "test", value: ""}
+group.getValue(); //[{name: "test", value: ""},{name: "A", value: "A"}]
 ```  
 
 <span className="sb-unstyled methods">.addCheckItems(item)</span>
@@ -347,13 +361,14 @@ CheckboxGroup.getValue(); //[{name: "test", value: ""},{name: "A", value: "A"}]
  可以傳入一個或多個 Checkbox 元件，如果傳入多個元件則要以**陣列**形式傳入。
 
 ``` javascript
+const group = new CheckboxGroup("group-name");
 let child = new Checkbox(options);
-CheckboxGroup.addCheckItems(child);
+group.addCheckItems(child);
 ```  
 ``` javascript
 let child1 = new Checkbox(options);
 let child2 = new Checkbox(options);
 let child3 = new Checkbox(options);
 
-CheckboxGroup.addCheckItems([child1, child2, child3]);
+group.addCheckItems([child1, child2, child3]);
 ```  

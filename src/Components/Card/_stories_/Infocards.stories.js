@@ -1,6 +1,4 @@
 import { fn, expect } from "storybook/test";
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from "storybook/actions";
 
 import { createCards } from "./CardsStory";
 import "../Cards.css";
@@ -9,7 +7,6 @@ import CardsAPIdoc from "./CardsAPIdoc.mdx";
 //其他元件相關css
 import "../../Notification/Notification.css";
 import "../../Select/Select.css";
-import "../../Checkbox/Checkbox.css";
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 export default {
@@ -24,13 +21,7 @@ export default {
       page: CardsAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    // return `<div>${label}</div>`;
-    let checkboxInstance = createCards({ ...args });
-    return checkboxInstance;
-  },
+  render: ({ ...args }) => createCards({ ...args }),
   argTypes: {
     cardSize: {
       control: "select",
@@ -66,13 +57,10 @@ export default {
       },
     },
     infoList: {
-      control: "array",
-      // type: { required: true },
-      description: "傳入之資料欄位設定，請參考上方Info porperties",
+      control: false,
+      description: "資料欄位設定陣列，每個 `{}` 為一個 row 區塊；各欄位說明見下方 infoList properties（此範例以下方各欄位 controls 組成第一個區塊）",
       table: {
-        readonly: true,
         category: "parameters",
-        subcategory: "Inherits Info 類別",
         type: { summary: "array" },
       },
     },
@@ -94,7 +82,7 @@ export default {
       },
     },
     blockclass: {
-      control: "array",
+      control: "object",
       description: "區塊classes",
       table: {
         category: "infoList poperties",
@@ -103,31 +91,31 @@ export default {
     },
     label: {
       control: "text",
-      description: "資料標題",
+      description: "資料標題；傳入陣列可在同一 row 顯示多組（需搭配 value 陣列）",
       table: {
         category: "infoList poperties",
-        type: { summary: "string" },
+        type: { summary: "string | array" },
       },
     },
     value: {
       control: "text",
-      description: "資料內容",
+      description: "資料內容（與 label 對應）",
       table: {
         category: "infoList poperties",
-        type: { summary: "string" },
+        type: { summary: "string | number | array" },
       },
     },
     customInner: {
       control: "text",
-      description: "自訂innerHTML內容，可以取代value屬性",
+      description: "自訂內容：HTML 字串（以 innerHTML 寫入，請勿放入未經處理的使用者輸入）、HTMLElement，或兩者組成的陣列",
       table: {
         category: "infoList poperties",
-        type: { summary: "string" },
+        type: { summary: "string | HTMLElement | array" },
       },
     },
     btn: {
-      control: "function",
-      description: "所有按鈕設定",
+      control: false,
+      description: "按鈕設定陣列 `[{ text, class, handler, id }]`（此範例以下方 btn 分類的 controls 組成一個按鈕）",
       table: {
         readonly: true,
         category: "infoList poperties",
@@ -145,20 +133,19 @@ export default {
       },
     },
     class: {
-      control: { type: "array" },
+      control: "object",
       if: { arg: "btn", exists: true },
-      description: "checkbox classes，每個class以tailwindcss property放入",
+      description: "按鈕 classes 陣列（預設已帶入 `.btn`）",
       table: {
         category: "infoList poperties",
         subcategory: "btn",
         type: { summary: "array" },
       },
     },
-    handlers: {
-      action: "change",
-      control: "function",
+    handler: {
+      control: false,
       if: { arg: "btn", exists: true },
-      description: "作為click事件函式傳入",
+      description: "按鈕 click 事件函式，`this` 會綁定為 BasicInfoCard instance",
       table: {
         // type: { required: true },
         category: "infoList poperties",
@@ -167,9 +154,19 @@ export default {
         type: { summary: "function" },
       },
     },
+    id: {
+      control: false,
+      if: { arg: "btn", exists: true },
+      description: "按鈕 id",
+      table: {
+        category: "infoList poperties",
+        subcategory: "btn",
+        type: { summary: "string" },
+      },
+    },
     btngroupClass: {
       control: "text",
-      description: "按鈕群組樣式(如果沒有特別設定則是吃blockClass)",
+      description: "按鈕群組樣式，以空白分隔的字串（沒有設定時，若該區塊沒有 label 則沿用 blockclass）",
       table: {
         // type: { required: true },
         category: "infoList poperties",
@@ -179,12 +176,15 @@ export default {
       },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
   args: {
-    // handlers: action("change"),
+    title: "測試面板",
+    cardSize: 1,
+    closable: true,
+    minimize: true,
+    blockclass: [],
     label: "資料欄位A",
     value: "資料A",
+    handler: fn(),
   },
 };
 
@@ -205,9 +205,8 @@ export const defaultInfocard = {
     class: ["btn-secondary"],
     btngroupClass: "flex flex-nowrap ml-2",
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "開始查詢" }));
+    await expect(args.handler).toHaveBeenCalled();
+  },
 };

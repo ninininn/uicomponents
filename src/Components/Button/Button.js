@@ -1,13 +1,10 @@
 import { Dom } from "../../Utils/Dom";
 import { BaseComponent } from "../BaseCompo";
 
-// custom btn components
-// props:
-// parentElement | btnType | settings
+// custom btn components（WIP：type、events 尚未實作）
 /**
- * @param {HTMLElement} parentNode - using querySelector/ getElementById
- * @param {string} btnType - button type
- * @param {object} settings - custom button settings
+ * @param {string} btnType - button type（目前僅儲存，未使用）
+ * @param {object} options - { text, classes, disabled }；classes 會覆蓋預設的 ["btn"]
  */
 
 export class Button extends BaseComponent {

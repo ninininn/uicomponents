@@ -90,7 +90,7 @@ export class ColorPicker extends BaseComponent {
         const panelComfirmBtn = this._panel.querySelector(
           " button:not(.picker-btn):last-child"
         );
-    
+
         Dom.setText(panelComfirmBtn, "新增顏色");
         positionFloat(this._panel, this._addBtn);
         Dom.addClass(this._panel, ["visible"]);
@@ -249,9 +249,10 @@ export class ColorPicker extends BaseComponent {
     const canvas = document.createElement("canvas");
 
     const actionGroup = document.createElement("div");
+    Dom.addClass(actionGroup, ["flex", "gap-2", "mt-2"]);
 
     const comfirmConfig = {
-      classes: ["btn", "btn-primary"],
+      classes: ["btn", "btn-primary", "btn-sm"],
       text: "更改顏色",
       handler: () => {
         //回傳當前顏色
@@ -284,50 +285,14 @@ export class ColorPicker extends BaseComponent {
       },
     };
     const cancelConfig = {
-      classes: ["btn", "btn-primary", "outline-btn"],
+      classes: ["btn", "btn-primary", "outline-btn", "btn-sm"],
       text: "取消",
       handler: () => {
         this.undoColors();
         Dom.removeClass(this._panel, ["visible"]);
       }
     };
-    // const confirmBtn = Dom.setBtn({
-    //   classes: ["btn", "btn-primary"],
-    //   text: "更改顏色",
-    //   handler: () => {
-    //     //回傳當前顏色
-    //     //trigger為(+)，加入ColorCiv
-    //     if (this._trigger === this._addBtn) {
-    //       this.colors.push(this.current);
-    //       const newColor = document.createElement("div");
-    //       Dom.addClass(newColor, ["color"]);
-    //       newColor.dataset.colorpick = this.current;
 
-    //       //加上main-color class
-    //       Dom.addClass(newColor, ["main-color"]);
-    //       this._addBtn.insertAdjacentElement("beforebegin", newColor);
-    //     } else {
-    //       //更新該colorDiv的值
-    //       //this.colors array也要更新
-    //       const triggerIndex = Array.from(
-    //         this.el.querySelectorAll(".color")
-    //       ).indexOf(this._trigger);
-    //       this.colors[triggerIndex] = this.current;
-    //       this._trigger.dataset.colorpick = this.current;
-    //       // this._trigger.style.backgroundColor = this.current;
-    //     }
-
-    //     this._config.handler?.call(this, this.current);
-    //     Dom.removeClass(this._panel, ["visible"]);
-    //     this._render();
-    //     this._updatePanel();
-    //   },
-    // });
-
-    // const cancelBtn = Dom.setBtn({
-    //   classes: ["btn", "btn-primary", "outline-btn"],
-    //   text: "取消",
-    // });
     const trackContainer = document.createElement("div");
     const subTrackContainer = document.createElement("div");
     const currentColor = document.createElement("div");
@@ -481,14 +446,8 @@ export class ColorPicker extends BaseComponent {
 
   //[外部控制]-取得當前色
   getColor() {
-    switch (this.mode) {
-      case "rgb":
-        return this.current.toRgb();
-      case "hex":
-        return this.current.toHex();
-      case "hsl":
-        return this.current.toHsl();
-    }
+    //this._current 才是 Color 物件(this.current 是 getter，已回傳色碼字串)
+    return this.current;
   }
 
   //[外部控制]-設定主色

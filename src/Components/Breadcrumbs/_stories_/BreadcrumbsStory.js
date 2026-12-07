@@ -4,14 +4,13 @@ import "../Breadcrumbs.css";
 /**
  * 手動傳入 paths 陣列
  */
-export const createBreadcrumbs = ({ paths, theme }) => {
+export const createBreadcrumbs = ({ paths }) => {
     const parent = document.createElement("div");
     parent.className = "p-4";
 
-    const instance = new Breadcrumbs({ paths, theme });
+    const instance = new Breadcrumbs({ paths });
     parent.appendChild(instance.el);
 
-    console.log("instance:", instance);
     return parent;
 };
 
@@ -59,6 +58,5 @@ export const createBreadcrumbsFromElement = () => {
     wrapper.appendChild(instance.el);
     wrapper.appendChild(status);
 
-    console.log(instance);
     return wrapper;
 };
