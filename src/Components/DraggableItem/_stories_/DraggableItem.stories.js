@@ -1,12 +1,9 @@
-import { fn, expect } from "storybook/test";
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from "storybook/actions";
+import { fn } from "storybook/test";
 
-import { createDraggableItem } from './DraggableItemStory';
+import { createDraggableItem, exampleData } from './DraggableItemStory';
 import "../DraggableItem.css";
 import DraggableItemAPIdoc from "./DraggableItemAPIdoc.mdx";
 
-// More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 export default {
   title: "Components/DraggableItem",
   tags: ["autodocs"],
@@ -19,26 +16,20 @@ export default {
       page: DraggableItemAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    let instance = createDraggableItem({ ...args });
-    return instance;
-
-  },
+  render: ({ ...args }) => createDraggableItem({ ...args }),
   argTypes: {
     group: {
       control: "text",
-      type: { required: true },
-      description: "群組名稱",
+      description: "群組名稱；同名群組之間可以互相拖曳。也可以傳入物件 `{ name, pull, put }`（見 group 子項目）",
       table: {
         category: "configurations",
-        type: { summary: "string" },
+        defaultValue: { summary: "draggable-group" },
+        type: { summary: "string | object" },
       },
     },
     name: {
       control: "text",
-      description: "groupObj name attribute",
+      description: "group 物件的 name（群組名稱）",
       table: {
         category: "configurations",
         subcategory: 'group',
@@ -48,8 +39,9 @@ export default {
     },
     pull: {
       control: "select",
-      options: ['true', 'false', "['groupA','groupB']", 'clone'],
-      description: "如何移動該item，除了一般的move方式，也可以用clone(複製)",
+      options: ['true', 'false', 'clone'],
+      mapping: { 'true': true, 'false': false, clone: 'clone' },
+      description: "能否把項目拖到其他群組：true 移動、false 禁止、'clone' 複製；也可傳入群組名稱陣列或函式",
       table: {
         category: "configurations",
         subcategory: 'group',
@@ -59,8 +51,9 @@ export default {
     },
     put: {
       control: "select",
-      options: ['true', 'false', "['groupA','groupB']", 'function'],
-      description: "是否可以被放到其他draggableItem，也可以用array放入要被放置的群組名稱",
+      options: ['true', 'false'],
+      mapping: { 'true': true, 'false': false },
+      description: "能否接收其他群組拖進來的項目；也可傳入允許的群組名稱陣列或函式",
       table: {
         category: "configurations",
         subcategory: 'group',
@@ -78,8 +71,8 @@ export default {
       },
     },
     delay: {
-      control: "number",
-      description: "判斷結束拖曳的延遲時間(milliseconds)",
+      control: { type: "number", min: 0 },
+      description: "按下後要經過多久(ms)才開始拖曳",
       table: {
         category: "configurations",
         defaultValue: { summary: "0" },
@@ -87,19 +80,18 @@ export default {
       },
     },
     animation: {
-      control: "number",
-      description: "動畫速度ms(0為沒有動畫)",
-      min: 0,
+      control: { type: "number", min: 0 },
+      description: "排序動畫時間 ms（0 為沒有動畫）",
       table: {
         category: "configurations",
-        defaultValue: { summary: "150" },
+        defaultValue: { summary: "0" },
         type: { summary: "number" },
       },
     },
     easing: {
       control: "select",
       options: ["ease-in-out", "linear", "cubic-bezier(1, 0, 0, 1)"],
-      description: "動畫漸變函數",
+      description: "動畫漸變函數（未設定時使用瀏覽器預設）",
       table: {
         category: "configurations",
         defaultValue: { summary: "null" },
@@ -108,28 +100,28 @@ export default {
     },
     filter: {
       control: "text",
-      description: "要過濾的css class元素",
+      description: "不可拖曳的元素 selector",
       table: {
         category: "configurations",
-        defaultValue: { summary: "-" },
-        type: { summary: "text" },
+        defaultValue: { summary: ".ignore-dragging" },
+        type: { summary: "string" },
       },
     },
     dataIdAttr: {
       control: "text",
-      description: "自訂的data值，可以用.toArray()方法取得序列",
+      description: "作為排序 key 的 attribute 名稱；`getSortingIndex()` 會回傳各項目此 attribute 的值（沒有此 attribute 的項目會自動產生 key）",
       table: {
         category: "configurations",
-        defaultValue: { summary: "-" },
+        defaultValue: { summary: "data-drag" },
         type: { summary: "string" },
       },
     },
     ghostClass: {
       control: "text",
-      description: "自訂placeHolder元素的css class",
+      description: "拖曳時放置位置提示(placeholder)的 css class",
       table: {
         category: "configurations",
-        defaultValue: { summary: "sortable-ghost" },
+        defaultValue: { summary: "drag-indicator" },
         type: { summary: "string" },
       },
     },
@@ -161,45 +153,42 @@ export default {
         type: { summary: "string" },
       },
     },
-    dataList: {
+    data: {
       control: "object",
-      description: "dataIdAttr對應轉換資料",
+      description: "初始化時建立資料 Map：依排序順序，第 n 個排序 key 對應到此物件**第 n 個屬性的 key 名稱**（不是值），可用 `getDataMap(key)` 取得",
       table: {
         category: "configurations",
         defaultValue: { summary: "{}" },
         type: { summary: "object" },
       },
     },
-    handler: {
-      action: "click",
-      control: "function",
-      description: "點擊觸發元素後的callback函式",
+    onEnd: {
+      control: false,
+      description: "拖曳結束時呼叫 `(evt) => void`，`this` 為 DraggableItem instance。其他 Sortable 事件（onStart、onMove、onAdd、onUpdate、onRemove、onSort、onChoose、onUnchoose、onFilter、onClone、onChange）用法相同",
       table: {
-        // type: { required: true },
-        category: "configurations",
-        defaultValue: { summary: "null" },
+        category: "events",
+        defaultValue: { summary: "undefined" },
         type: { summary: "function" },
       },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
   args: {
-    // handlers: action("change"),
     group: "draggable-group",
     name: 'draggable-group',
     pull: 'true',
     put: 'true',
     dataIdAttr: "data-drag",
-    dataList: {},
+    data: exampleData,
     sort: true,
     delay: 0,
     animation: 150,
     direction: 'horizontal',
     easing: "cubic-bezier(1, 0, 0, 1)",
+    filter: '.ignore-dragging',
     ghostClass: 'drag-indicator',
     chosenClass: 'sortable-chosen',
-    dragClass: 'sortable-drag'
+    dragClass: 'sortable-drag',
+    onEnd: fn(),
   },
 };
 
@@ -215,9 +204,4 @@ export const DraggableItem = {
     chosenClass: 'chosen-item',
     dragClass: 'sortable-drag',
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
 };

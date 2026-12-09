@@ -19,7 +19,7 @@ export class Notification {
   }
   static modal(options = {}, trigger = null) {
     let targetEl = Notification._createTargetContainer();
-    if (options.handler) {
+    if (options.handler && trigger) {
       trigger.addEventListener("click", options.handler);
     }
     return new ModalMsg(targetEl, options);
@@ -349,7 +349,8 @@ class ModalMsg extends BaseComponent {
     let { backdrop, backdropClasses, closable } = options;
     let modalOptions = {
       backdrop: backdrop || "static",
-      backdropClasses: "backdrop " + backdropClasses || "",
+      //flowbite 會以空白切割後 classList.add，不能留下多餘空白
+      backdropClasses: ["backdrop", backdropClasses].filter(Boolean).join(" "),
       closable: closable || false,
     };
     super(target, options.theme);
@@ -443,7 +444,7 @@ class DefaultMsg extends BaseComponent {
     let { countdown } = options;
     super(target, options.theme || "light");
     this.UIType = "DefaultMsg";
-    this._options = { ...this.config, countdown: countdown };
+    this._options = { ...this.config, countdown: countdown ?? this.config.countdown };
     this._base = new BaseMsg(target, options);
     this._init();
   }
@@ -477,4 +478,5 @@ class DefaultMsg extends BaseComponent {
 }
 
 //掛到全域window上供外部使用
-window.Notification = Notification;
+//會覆蓋瀏覽器原生的 Web Notification API，先停用；請改用 import { Notification }
+// window.Notification = Notification;

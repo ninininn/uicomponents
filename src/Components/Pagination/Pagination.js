@@ -17,16 +17,19 @@ var defaultPaginatioConfig = {
   pageSize: PAGE_LIMITS[1], //limits單頁顯示數量
   total: 0, //資料總數
   controlPage: false, //是否可以操作每頁顯示數量
+  theme: "var(--color-primary-500)",
 };
 
 export class Pagination extends BaseComponent {
-  constructor(config) {
+  constructor(config = {}) {
     const componentContainer = document.createElement("div");
     Dom.addClass(componentContainer, ["pagination"]);
 
-    super(componentContainer, (config.theme = "var(--color-primary-500)"));
+    //原本以賦值覆寫 config.theme，導致無法自訂主題色
+    super(componentContainer, config.theme || defaultPaginatioConfig.theme);
     this.UItype = "Pagination";
-    this._config = Object.assign(defaultPaginatioConfig, config);
+    //合併到新物件，避免修改到模組層級的預設值(會影響之後建立的每個實例)
+    this._config = Object.assign({}, defaultPaginatioConfig, config);
     this.currentPage = config.currentPage || 1;
     this.total = Math.ceil(this.config.total / this.config.pageSize) || 0;
     this.pages = this._createPages(this.total, this.currentPage);
@@ -105,7 +108,7 @@ export class Pagination extends BaseComponent {
       }
 
       this.goPage(pageNum);
-      this.handler({ page: pageNum, size: this.config.pageSize });
+      this.handler?.({ page: pageNum, size: this.config.pageSize });
     }
     super.onevent(this._elem, "click", onClickHandler.bind(this));
   }
@@ -201,7 +204,7 @@ export class Pagination extends BaseComponent {
       function (e) {
         let pageNum = Number(e.target.value);
         this.goPage(pageNum);
-        this.handler({ page: pageNum, size: this.config.pageSize });
+        this.handler?.({ page: pageNum, size: this.config.pageSize });
       }.bind(this)
     );
 
@@ -236,7 +239,7 @@ export class Pagination extends BaseComponent {
         this._config.pageSize = pageSize;
         this.renderPage(this._config.total);
         this.goPage(1);
-        this.handler({ page: 1, size: pageSize });
+        this.handler?.({ page: 1, size: pageSize });
       }.bind(this)
     );
 

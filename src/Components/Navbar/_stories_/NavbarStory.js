@@ -1,54 +1,17 @@
-import { NavBar } from "../NavBar";
-// import { Checkbox } from "../../Checkbox/Checkbox";
-import "../NavBar.css";
-// import "../Checkbox/Checkbox.css";
-// import "../Dropdown/Dropdown.css";
+import { NavBar } from "../Navbar";
+import "../Navbar.css";
 
-export const createNavBar = ({
-  orientation,
-  placement,
-  theme,
-  title,
-  content,
-  active,
-  handler,
-}) => {
+// ⚠️ WIP：NavBar 尚未完成（_init() 未被呼叫，items 不會渲染），此 story 僅作為佔位
+export const createNavBar = () => {
   let parent = document.createElement("div");
-  parent.className = "mx-auto grid place-items-center";
+  parent.className = "mx-auto grid place-items-center gap-2";
 
-  let initOptions = {
-    orientation: orientation,
-    placement: placement,
-    theme: theme,
-  };
+  const note = document.createElement("p");
+  note.className = "text-sm text-gray-500";
+  note.textContent = "🚧 NavBar 元件開發中，目前不會渲染任何內容。";
 
-  const NavBarInstance = new NavBar(initOptions);
-  parent.appendChild(NavBarInstance.el);
-  // let notification_instance = new Notification(trigger, initOptions, type);
-
-  // notification_instance.show();
-  // layerpage_instance.el.addEventListener("change", (e) => {
-  //     const payload = {
-  //         checked: e.target.checked,
-  //         value: e.target.value,
-  //     };
-
-  //     layerpage_instance.options.handlers?.(payload);
-  //     // 把checked 及 value一次顯示(僅storybook測試用)
-  // });
+  const navBarInstance = new NavBar({});
+  parent.append(note, navBarInstance.el);
 
   return parent;
 };
-
-//自動更新UI範例
-// const state = {};
-
-// Object.defineProperties(state, {
-//     name: {
-//         get: function () { return this._name; },
-//         set: function (value) {
-//             this._name = value;
-//             render(this);
-//         }
-//     }
-// });

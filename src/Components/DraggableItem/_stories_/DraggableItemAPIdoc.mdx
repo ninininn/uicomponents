@@ -11,14 +11,14 @@ import {
 <Meta isTemplate title="How to use DraggableItem" />
 
 <Title />
-拖曳排序元件
+拖曳排序元件；繼承自 `BaseComponent`
 
 <Primary />
 
 # Controls
 DraggableItem 控制參數
 
-主要引用自 [Sortable](https://sortablejs.github.io/Sortable/)
+主要引用自 [Sortable](https://sortablejs.github.io/Sortable/)，未列出的 Sortable 設定也可以直接放進 `config` 傳入。
 
 <Controls />
 
@@ -26,87 +26,89 @@ DraggableItem 控制參數
 
 # Usage API
 
-使用`new`關鍵字初始化一個`DraggableItem`元件，並帶入`config`設定參數。
+使用`new`關鍵字初始化一個`DraggableItem`元件，帶入要排序的容器 `elem` 與 `config` 設定參數；容器的子元素即為可拖曳的項目。
 
 ```javascript
   let dragList = new DraggableItem(elem, config);
-```  
+```
 
 > ### parameters 參數設定
 
+- <span className="sb-unstyled font-black">elem</span>
+  <span className="sb-unstyled data-type element">HTMLElement</span>
+
+  可排序的容器元素，其子元素為各個項目。
+    ```html
+    <div class="draggable-group">
+      <div class="draggable-item" data-drag="0">item 0</div>
+      <div class="draggable-item" data-drag="1">item 1</div>
+      <div class="draggable-item ignore-dragging" data-drag="2">不可拖曳</div>
+    </div>
+    ```
+  <br/>
+
 - <span className="sb-unstyled font-black">config</span>
-  <span className="sb-unstyled data-type">object</span>  
-  各屬性的型別及說明可參考上方**Controls區塊**，各類別的私有屬性則可以參考**子類別**區塊的各個說明，此處僅列出共同設定的屬性。
+  <span className="sb-unstyled data-type">object</span>
+  各屬性的型別及說明可參考上方**Controls區塊**；以下為元件預設值，其餘未設定的項目使用 Sortable 的預設值。
     ```javascript
       const initConfig = {
         sort: true,
         direction: 'horizontal',
         group: 'draggable-group',
-        ghostClass: 'drag-indicator',// Class name for the drop placeholder (default sortable-ghost).
-        dataIdAttr: 'data-drag',
-        filter: '.ignore-dragging',
-        chosenClass: "sortable-chosen",  // Class name for the chosen item
-        dragClass: "sortable-drag",
+        ghostClass: 'drag-indicator', //放置位置提示(placeholder)的 class
+        dataIdAttr: 'data-drag',      //作為排序 key 的 attribute
+        filter: '.ignore-dragging',   //不可拖曳的元素
+        chosenClass: "sortable-chosen", //被選取項目的 class
+        dragClass: "sortable-drag",     //拖曳中項目的 class
+        data: undefined,              //資料 Map 來源，見下方說明
+        theme: 'var(--color-primary-200)', //存入 BaseComponent 的 _theme（目前樣式未使用）
       };
-    ```  
+    ```
   <br/>
-    - <span className="sb-unstyled font-black">column configuration</span>
-      ```javascript
-      const cols = [
-        {field:'id', title:'ID', sort:true, fixed:true},
-        {field:'name', title:'名稱', sort:false, fixed:false},
-        {field:'count', title:'數量', sort:true, fixed:false},
-      ];
-      ```
-      <br/>
-      每個 column <span className="sb-unstyled data-type">object</span> 都可以設定以下屬性 :  
-      <div className="sb-unstyled table-container">
-        <table className="sb-unstyled table-content">
-          <thead>
-            <tr className="text-center">
-              <td>property</td>
-              <td>default</td>
-              <td>type</td>
-              <td>descriptions</td>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="font-bold text-center">field</td>
-              <td className="text-center">-</td>
-              <td className="text-center">string</td>
-              <td>欄位屬性/特徵</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">title</td>
-              <td className="text-center">-</td>
-              <td className="text-center">string</td>
-              <td>欄位文字</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">sort</td>
-              <td className="text-center">true</td>
-              <td className="text-center">boolean</td>
-              <td>是否有排序功能</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">fixed</td>
-              <td className="text-center">false</td>
-              <td className="text-center">boolean</td>
-              <td>是否固定該欄</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">align</td>
-              <td className="text-center">left</td>
-              <td className="text-center">string</td>
-              <td>欄位對齊位置，可選 left / center / right</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-  <br />
----  
-> ### prototype properties 原型屬性  
+
+  - <span className="sb-unstyled font-black">group</span>
+    <span className="sb-unstyled data-type str">string</span>
+    <span> | </span>
+    <span className="sb-unstyled data-type">object</span>
+
+    同名群組之間可以互相拖曳。需要控制跨群組行為時，改傳物件：
+    ```javascript
+    group: {
+      name: "draggable-group",
+      pull: true,   // true 移動 / false 禁止 / 'clone' 複製 / 群組名稱陣列 / 函式
+      put: true,    // true 可接收 / false 不接收 / 群組名稱陣列 / 函式
+    }
+    ```
+  <br/>
+
+  - <span className="sb-unstyled font-black">事件 callback</span>
+    <span className="sb-unstyled data-type">function</span>
+
+    可傳入 `onStart`、`onEnd`、`onMove`、`onAdd`、`onUpdate`、`onRemove`、`onSort`、`onChoose`、`onUnchoose`、`onFilter`、`onClone`、`onChange`，參數為 Sortable 的 event 物件，**`this` 為 DraggableItem instance**。
+    ```javascript
+    new DraggableItem(elem, {
+      onEnd(evt) {
+        console.log(this.getSortingIndex()); // 拖曳後的新順序
+      },
+    });
+    ```
+  <br/>
+
+  - <span className="sb-unstyled font-black">data</span>
+    <span className="sb-unstyled data-type">object</span>
+
+    初始化時依「目前的排序順序」建立資料 Map：第 n 個排序 key 對應到 `data` 物件**第 n 個屬性的 key 名稱**（不是屬性值）。之後可用 `getDataMap(排序key)` 取得，或用 `setDataMap(data)` 重建。
+    ```javascript
+    // 三個項目的 data-drag 依序為 "0"、"1"、"2"
+    const list = new DraggableItem(elem, { data: { userId: 1, id: 2, title: "abc" } });
+
+    list.getDataMap("0"); // "userId"
+    list.getDataMap("2"); // "title"
+    ```
+  <br/>
+
+---
+> ### prototype properties 原型屬性
 <div className="sb-unstyled table-container">
   <table className="sb-unstyled table-content">
     <thead>
@@ -122,7 +124,7 @@ DraggableItem 控制參數
         <td className="font-bold">UItype</td>
         <td>DraggableItem</td>
         <td>string</td>
-        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+        <td>元件名稱</td>
       </tr>
       <tr>
         <td className="font-bold">sortable</td>
@@ -130,12 +132,24 @@ DraggableItem 控制參數
         <td>Object</td>
         <td>SortableJS `Sortable` 物件</td>
       </tr>
+      <tr>
+        <td className="font-bold">_config</td>
+        <td>-</td>
+        <td>Object</td>
+        <td>getter：元件預設值合併目前 Sortable options 後的設定</td>
+      </tr>
+      <tr>
+        <td className="font-bold">_dataMap</td>
+        <td>Map</td>
+        <td>Map</td>
+        <td>排序 key → 資料 key 名稱 的對應表（見上方 `data` 說明）</td>
+      </tr>
     </tbody>
   </table>
 </div>
----  
+---
 
-> ### methods 控制方法  
+> ### methods 控制方法
   <p className="sb-unstyled font-bold text-yellow-500">Quick reference</p>
 
   <div className="sb-unstyled table-container overflow-hidden">
@@ -146,10 +160,29 @@ DraggableItem 控制參數
         </tr>
       </thead>
       <tbody>
-        <tr><td>`.setHandler(type,fn)`</td><td>設定對應事件的function</td></tr>
-        <tr><td>`.getChildSort()`</td><td>取得子元素HTMLCollection</td></tr>
-        <tr><td>`.getSortingIndex()`</td><td>取得指定data-\*的順序陣列</td></tr>
-        <tr><td>`.sort(order,animation)`</td><td>用指定排序(order)來排列元素</td></tr>
+        <tr><td>`.setHandler(type, fn)`</td><td>設定對應 Sortable 事件的 function（例：`setHandler("onEnd", fn)`）</td></tr>
+        <tr><td>`.getDraggedItem(event)`</td><td>從事件物件取得被拖曳的元素（`event.item`）</td></tr>
+        <tr><td>`.getChildSort()`</td><td>取得容器的子元素 HTMLCollection</td></tr>
+        <tr><td>`.getSortingIndex(index)`</td><td>取得排序 key（`dataIdAttr` 的值），見下方說明</td></tr>
+        <tr><td>`.setDataMap(data)`</td><td>依目前排序重新建立資料 Map</td></tr>
+        <tr><td>`.getDataMap(key)`</td><td>傳入排序 key 取得對應的資料 key 名稱；不傳則回傳整個 Map</td></tr>
+        <tr><td>`.sort(order, animation = true)`</td><td>用指定的排序 key 陣列(order)排列元素</td></tr>
       </tbody>
     </table>
   </div>
+
+<span className="sb-unstyled methods">.getSortingIndex(index)</span>
+ - **Returns**
+   - 傳入 index：回傳該位置的排序 key（字串）
+   - 不傳 index、index 超出範圍，或該位置的 key 是空字串時：回傳**整個排序 key 陣列**
+
+```javascript
+list.getSortingIndex(1); // "1"
+list.getSortingIndex();  // ["0", "1", "2"]
+list.getSortingIndex(9); // ["0", "1", "2"]（超出範圍）
+```
+
+<span className="sb-unstyled methods">.sort(order, animation)</span>
+```javascript
+list.sort(["2", "0", "1"]); // 依排序 key 重新排列
+```

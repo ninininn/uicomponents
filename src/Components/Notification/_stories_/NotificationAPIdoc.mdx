@@ -13,6 +13,8 @@ import {
 <Title />
 適用 : 基本跳出視窗及通知，分為四種類型(toast、modal、popover及msg)。
 
+<div className="sb-unstyled alert-msg">此元件不再掛到 `window.Notification`（會覆蓋瀏覽器原生 Web Notification API），請以 `import { Notification } from "@nstx/uicompos"` 取用。</div>
+
 <Primary />
 
 # Controls
@@ -24,11 +26,15 @@ import {
 
 # Usage API
 
-Notification 元件和其他元件不同，不需要`new`初始化，用法為直接呼叫對應類型的靜態方法，並帶入參數 `trigger`及`options`即可。
+Notification 元件和其他元件不同，不需要`new`初始化，用法為直接呼叫對應類型的靜態方法，並帶入參數 `trigger`及`options`即可。每呼叫一次就會建立並顯示一個新的通知（popover 除外，見下方說明）。
+
+<div className="sb-unstyled alert-msg">注意：`modal()` 的參數順序與其他三個方法相反，為 `(options, trigger)`，且 `trigger` 可省略。</div>
 
 ```javascript
-  Notification.modal(trigger,options);
-  //直接呼叫對應方法
+  Notification.toast(trigger, options);
+  Notification.modal(options, trigger);   // trigger 可省略
+  Notification.popover(trigger, options);
+  Notification.msg(trigger, options);
 ```  
 
 <p className="sb-unstyled font-bold text-yellow-500">Quick reference</p>
@@ -41,10 +47,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
       </tr>
     </thead>
     <tbody>
-      <tr><td>`.toast(options)`</td><td>呼叫一個toast類型通知視窗</td></tr>
-      <tr><td>`.modal(options)`</td><td>呼叫一個modal類型通知視窗</td></tr>
-      <tr><td>`.popover(options)`</td><td>呼叫一個popover類型通知視窗</td></tr>
-      <tr><td>`.msg(options)`</td><td>呼叫一般msg類型通知視窗</td></tr>
+      <tr><td>`.toast(trigger, options)`</td><td>在 trigger 對應的 toast 容器加入一則訊息（同一個 trigger 共用容器）；回傳 `undefined`</td></tr>
+      <tr><td>`.modal(options, trigger = null)`</td><td>建立並立即顯示 modal；回傳 ModalMsg instance</td></tr>
+      <tr><td>`.popover(trigger, options)`</td><td>在 trigger 上建立 popover（由 flowbite 監聽 trigger 開關，只需呼叫一次）；回傳 PopoverMsg instance</td></tr>
+      <tr><td>`.msg(trigger, options)`</td><td>建立並顯示 msg，`countdown` 毫秒後淡出移除；回傳 DefaultMsg instance</td></tr>
     </tbody>
   </table>
 </div>
@@ -60,10 +66,6 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
       <br/>
    - [**modal**](#ModalMsg)  
      適合需要中斷使用者操作的情況，用於提供關鍵資訊或要求做出決定。對話框在出現時會禁用其他功能，並一直保留在屏幕上，直到確認、關閉或採取所需的操作(背景遮罩為不可關閉的設定、且一定要做決定，所以沒有右上的關閉功能)。  
-      <div className="sb-unstyled note-msg my-3">
-        <span>Page、Modal比較</span>
-        <p>Modal為必須中斷使用者操作的UI類型，而Page(inherit Flowbite Drawer)則是不強制中斷(可以設定是否出現遮罩)；但兩者都可以設定使用者關閉行為:是否點擊任一處關閉。</p>
-      </div>  
       <br/>
    - [**popover**](#PopoverMsg)  
      視覺呈現類似tooltip，不同的是可以控制觸發行為。
@@ -76,36 +78,39 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
 - <span className="sb-unstyled font-black">trigger</span>
   <span className="sb-unstyled data-type element">HTMLElement</span>
 
-  傳入HTMLElement作為觸發元素，控制Notification出現與否。
+  觸發元素。用途依類型不同：
+  - **toast**：作為 toast 容器的識別（同一個 trigger 的訊息會堆疊在同一個容器）
+  - **popover**：popover 的定位基準與開關觸發元素
+  - 所有類型：若 `options.handler` 有值，會以 click 事件綁定到 trigger 上（每呼叫一次就綁定一次）
     ```html
-    <!-- 基本靜態結構 -->
-    <label class="label input-label">
-      <input type="checkbox" class="checkbox" />
-      文字內容
-    </label>
+    <button type="button" class="btn btn-primary">Show Notification</button>
     ```   
   <br/>
 
 - <span className="sb-unstyled font-black">options</span>
   <span className="sb-unstyled data-type">object</span>  
-  各屬性的型別及說明可參考上方**Controls區塊**，各類別的私有屬性則可以參考**子類別**區塊的各個說明，此處僅列出共同設定的屬性。
+  各屬性的型別及說明可參考上方**Controls區塊**，各類別的私有屬性則可以參考**子類別**區塊的各個說明，此處列出共同設定的屬性與預設值。
     ```javascript
       const options = {
-        type: "msg",                       //類型
-        theme: "light",                    //主題色
-        maxWidth: "auto",                  //最大尺寸
-        area: ["auto", "auto"],            //尺寸
-        icon:"notice",                     //icon圖標，用做主要分類
-        msgContent: null,                  //主要文字內容
-        customContent: null,               //自定義HTML內容
-        msgTitle: null,                    //title文字
+        type: "modal",                     //只影響是否顯示確認/取消按鈕：type 為 "toast" 時不顯示
+        theme: "light",                    //主題色 light | dark
+        maxWidth: null,                    //最大寬度
+        area: ["auto", "auto"],            //尺寸 [寬, 高]
+        icon: undefined,                   //icon圖標(notify-icons/<icon>.svg)，toast 也會依此配色
+        msgContent: null,                  //主要文字內容(純文字)
+        customContent: null,               //自定義內容：HTMLElement 或 HTML 字串(innerHTML)
+        msgTitle: "通知",                   //title文字；傳入 "" 或 "false" 則不顯示標題
         classes: [],                       //自定義class
-        placement:"center",                //位置
-        confirm:["確認", function(){}],    //確認按鈕文字&callback
-        cancel:["取消", function(){}],     //取消按鈕文字&callback
-        handler:null,
+        placement: "center",               //位置(modal、msg 適用)
+        confirm: ["確認", null],            //確認按鈕：文字或 [文字, callback]
+        cancel: ["取消", null],             //取消按鈕：文字或 [文字, callback]
+        btnList: [],                       //其他按鈕 [{ text, classes, icon, handler }]
+        handler: null,                     //綁定在 trigger 上的 click 事件
       };
-    ```  
+    ```
+
+    <div className="sb-unstyled alert-msg">使用 `toast()` 時，若沒有在 options 帶入 `type: "toast"`，toast 內也會出現確認/取消按鈕。</div>
+    <div className="sb-unstyled alert-msg">`customContent` 為字串時以 innerHTML 寫入，請勿直接放入未經處理的使用者輸入。</div>
   <br />
 ---  
 # BaseMsg 類別  
@@ -126,17 +131,17 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">UItype</td>
+            <td className="font-bold">UIType</td>
             <td>BaseMsg</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-            <td>`BaseComponent`</td>
+            <td>元件名稱（注意此元件使用大寫 T 的 `UIType`）</td>
+            <td></td>
           </tr>
           <tr>
-            <td className="font-bold">theme</td>
+            <td className="font-bold">_theme</td>
             <td>light</td>
             <td>string</td>
-            <td>主題設定，分為light/daark兩色系</td>
+            <td>主題設定，分為light/dark兩色系</td>
             <td>`BaseComponent`</td>
           </tr>
           <tr>
@@ -209,7 +214,8 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
     </div>
 <br/>
 - **options 參數可設定的私有屬性**  
-  - `style` toast樣式，可分為 bordered | accent | default
+  - `style` toast樣式，可分為 bordered | accent | default，預設 accent
+  - 每則 toast 約 5 秒後淡出、再 2 秒後移除；右上角有關閉按鈕
 <br/>
 ---
 ><h3 id="ToastItem">ToastItem 類別</h3>
@@ -228,10 +234,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">UItype</td>
+            <td className="font-bold">UIType</td>
             <td>ToastItem</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+            <td>元件名稱</td>
           </tr>
           <tr>
             <td className="font-bold">style</td>
@@ -241,7 +247,7 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
           </tr>
           <tr>
             <td className="font-bold">dismiss</td>
-            <td>`Dissmiss` object</td>
+            <td>`Dismiss` object</td>
             <td>object</td>
             <td><span className="sb-unstyled data-type inherits">related to flowbite <a href="https://flowbite.com/docs/components/toast/" className="linkout">Dismiss</a></span></td>
           </tr>
@@ -266,10 +272,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">UItype</td>
+            <td className="font-bold">UIType</td>
             <td>ModalMsg</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+            <td>元件名稱</td>
           </tr>
           <tr>
             <td className="font-bold">modal</td>
@@ -282,9 +288,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
     </div>
 <br/>
 - **options 參數可設定的私有屬性**  
-  - `backdrop` 遮罩類型，可分為static|dynamic，是否可以點擊螢幕任一處關閉
-  - `backdropClasses` 遮罩classes
-  - `closable` 是否可以點擊鍵盤`esc`鍵關閉modal
+  - `backdrop` 遮罩類型，可分為static|dynamic（預設 static），dynamic 可點擊背景關閉
+  - `backdropClasses` 遮罩的額外 classes（預設無，會接在 `backdrop` class 之後）
+  - `closable` 是否可以點擊鍵盤`esc`鍵關閉modal（預設 false）
+  - 建立後立即顯示；按下確認或取消按鈕會關閉 modal，並在 3 秒後移除元素
 ---
 ><h3 id="PopoverMsg">PopoverMsg 類別</h3>
 
@@ -302,10 +309,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">UItype</td>
+            <td className="font-bold">UIType</td>
             <td>PopoverMsg</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+            <td>元件名稱</td>
           </tr>
           <tr>
             <td className="font-bold">popover</td>
@@ -319,8 +326,10 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
 <br/>  
 
 - **options 參數可設定的私有屬性**  
-  - `triggerType` 觸發動作類型，可以選擇hover|click|none
-  - `offset` 距離triggerElem的距離
+  - `triggerType` 觸發動作類型，可以選擇hover|click|none（預設 click）
+  - `offset` 距離triggerElem的距離（預設 10）
+  - 位置由 flowbite 依 trigger 決定，`placement` 不適用
+  - 由 flowbite 監聽 trigger 開關，同一個 trigger 只需呼叫一次 `popover()`
 
 ---
 ><h3 id="DefaultMsg">DefaultMsg 類別</h3>
@@ -339,13 +348,13 @@ Notification 元件和其他元件不同，不需要`new`初始化，用法為�
         </thead>
         <tbody>
           <tr>
-            <td className="font-bold">UItype</td>
+            <td className="font-bold">UIType</td>
             <td>DefaultMsg</td>
             <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+            <td>元件名稱</td>
           </tr>
         </tbody>
       </table>
     </div>  
 - **options 參數可設定的私有屬性**  
-  - `countdown` 倒數消失毫秒數(ms)
+  - `countdown` 倒數消失毫秒數(ms)，預設 1000；倒數結束後淡出，1 秒後移除元素

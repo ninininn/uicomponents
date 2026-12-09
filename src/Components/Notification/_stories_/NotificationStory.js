@@ -1,6 +1,9 @@
-
 import { Notification } from "../Notification";
 import "../Notification.css";
+
+//移除未設定的 args，避免以 undefined 覆蓋元件預設值
+const omitUndefined = (obj) =>
+    Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
 
 export const createNotification = ({ type, area, theme, maxWidth, msgContent, icon, customContent, msgTitle, classes, placement, confirm, cancel, btnList, handler, backdrop, backdropClasses, closable, triggerType, offset, countdown, style }) => {
     let parent = document.createElement("div");
@@ -12,65 +15,57 @@ export const createNotification = ({ type, area, theme, maxWidth, msgContent, ic
     parent.appendChild(trigger);
 
     let initOptions = {
-        type: type,        //類型
+        type: type,                    //toast 需帶 type:"toast" 才不會出現確認/取消按鈕
         theme: theme,
         maxWidth: maxWidth,
         icon: icon,
-        area: area || ["auto", "auto"], //尺寸
-        msgContent: msgContent,         //主要文字內容
-        customContent: customContent,         //自定義HTML內容
-        msgTitle: msgTitle,         //title文字
-        classes: classes,         //自定義class
-        placement: placement,         //自定義class
-        confirm: confirm,           //確認按鈕文字&動作
-        cancel: cancel,         //取消按鈕文字&動作
-        handler: handler,      //單純綁定在觸發元素上，如果是選擇完才要進行的動作，可以放在btn.handler內
+        area: area,                    //尺寸
+        msgContent: msgContent,        //主要文字內容
+        customContent: customContent,  //自定義HTML內容
+        msgTitle: msgTitle,            //title文字
+        classes: classes,              //自定義class
+        placement: placement,          //位置
+        confirm: confirm,              //確認按鈕文字&動作
+        cancel: cancel,                //取消按鈕文字&動作
+        handler: handler,              //綁定在觸發元素上的 click 事件
         btnList: btnList,
     };
     switch (type) {
         case "modal":
-            initOptions.backdrop = backdrop;
-            initOptions.backdropClasses = backdropClasses;
-            initOptions.closable = closable;
-            console.log(initOptions.btnList);
+            Object.assign(initOptions, { backdrop, backdropClasses, closable });
             break;
         case "toast":
             initOptions.style = style;
             break;
         case "popover":
-            initOptions.triggerType = triggerType;
-            initOptions.offset = offset;
+            Object.assign(initOptions, { triggerType, offset });
             break;
         case "msg":
             initOptions.countdown = countdown;
             break;
     }
-    // let notification_instance = new Notification(trigger, initOptions, type);
+    initOptions = omitUndefined(initOptions);
 
-    // notification_instance.show();
-    // layerpage_instance.el.addEventListener("change", (e) => {
-    //     const payload = {
-    //         checked: e.target.checked,
-    //         value: e.target.value,
-    //     };
+    //popover 由 flowbite 自行監聽 trigger，只需建立一次
+    if (type === "popover") {
+        Notification.popover(trigger, initOptions);
+        return parent;
+    }
 
-    //     layerpage_instance.options.handlers?.(payload);
-    //     // 把checked 及 value一次顯示(僅storybook測試用)
-    // });
+    //handler 會被綁定到 trigger 上，只在第一次呼叫時傳入，避免重複綁定
+    let isFirstCall = true;
     trigger.addEventListener("click", () => {
+        const options = isFirstCall ? initOptions : { ...initOptions, handler: undefined };
+        isFirstCall = false;
         switch (type) {
             case "modal":
-                Notification.modal(trigger, initOptions);
+                Notification.modal(options, trigger);
                 break;
             case "toast":
-                Notification.toast(trigger, initOptions);
-
-                break;
-            case "popover":
-                Notification.popover(trigger, initOptions);
+                Notification.toast(trigger, options);
                 break;
             case "msg":
-                Notification.msg(trigger, initOptions);
+                Notification.msg(trigger, options);
                 break;
         }
     });

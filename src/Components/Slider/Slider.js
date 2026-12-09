@@ -43,7 +43,8 @@ export class Slider extends BaseComponent {
     this.UItype = "Slider";
     this.options = Object.assign({}, sliderDefaultConfig, options);
     this.disabled = this.options.disabled;
-    this.defaultTheme = options.theme || defaultTheme;
+    //可操作時的主題色(不可用 defaultTheme，初始 disabled 時它是灰色)
+    this.defaultTheme = options.theme || sliderDefaultConfig.theme;
     //events
     this._draggingIndex = null;
     // 檢查是否為雙向

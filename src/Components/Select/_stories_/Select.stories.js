@@ -1,9 +1,28 @@
-import { fn } from "storybook/test";
-import { action } from "storybook/actions";
+import { fn, expect, userEvent, within, waitFor } from "storybook/test";
 
-import { createSelect } from './SelectStory';
+import { createSelect } from "./SelectStory";
 import "../Select.css";
 import SelectAPIdoc from "./SelectAPIdoc.mdx";
+
+const example_selectOptions = [
+  { value: "1", text: "近1年交易" },
+  { value: "2", text: "近2年交易" },
+  { value: "3", text: "近3年交易" },
+  { value: "4", text: "近4年交易" },
+  { value: "5", text: "近5年交易" },
+  { value: "0", text: "交易時間不拘", selected: true },
+];
+
+//基本過濾函式：this 為 trigger <input>
+function filterItem() {
+  let inputValue = this.value;
+  let ownli = this.parentNode.parentNode.querySelectorAll(".select-item li");
+  ownli.forEach((li) => {
+    li.textContent.includes(inputValue)
+      ? li.classList.remove("hidden")
+      : li.classList.add("hidden");
+  });
+}
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 export default {
@@ -18,54 +37,38 @@ export default {
       page: SelectAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    // return `<div>${label}</div>`;
-    let selectInstance = createSelect({ ...args });
-    selectInstance.containerEl.classList.add("flex", "gap-3", "items-center");
-    return selectInstance.containerEl;
-  },
+  render: (args) => createSelect(args),
   argTypes: {
     target: {
-      control: "string",
+      control: "text",
       type: { required: true },
-      description: "目標節點元素(也就是`<ul>`)，可以直接帶入節點或是帶入要命名的id名稱",
+      description:
+        "目標節點 `<ul>`。可帶入節點，或帶入字串（trigger 為陣列時，作為產生的 `<select>` id）",
       table: {
-        readOnly: true,
-        defaultValue: { summary: "<ul> element | id" },
-        type: { summary: "HTNLElement" },
+        type: { summary: "HTMLElement | string" },
       },
     },
     trigger: {
-      control: "string",
-      type: { required: true },
-      description: "觸發元素，如果是下拉選單則是指`<input/>`元素",
-      table: {
-        defaultValue: { summary: "element | array" },
-        type: { summary: "HTNLElement" },
-      },
-    },
-    selectOptions: {
-      if: { arg: "trigger", truthy: false },
       control: "object",
-      description: "trigger可以帶入此選項陣列，對應放入要渲染的節點",
+      type: { required: true },
+      description:
+        "觸發元素 `<input>`；或帶入選項陣列 `[{ value, text, selected? }]`，由元件自動產生 `<input>`、`<select>`",
       table: {
-        type: { summary: "array" },
+        type: { summary: "HTMLElement | Array" },
       },
     },
     bindFilteroption: {
-      control: { type: "object" },
-      description: "開啟過濾功能及相關設定，內部有 `filter` 及 `filtHandler` 屬性",
+      control: false,
+      description:
+        "第三個參數，開啟過濾功能的設定物件 `{ filter, filterHandler }`；此範例由下方 `filter`、`filterHandler` 組成",
       table: {
         defaultValue: { summary: "null" },
         type: { summary: "object" },
       },
     },
     filter: {
-      if: { arg: "bindFilteroption", truthy: true },
-      control: { type: "boolean" },
-      description: "是否開啟過濾功能",
+      control: "boolean",
+      description: "是否開啟過濾功能（trigger 為 `<input>` 時才有效）",
       table: {
         category: "bindFilteroption",
         defaultValue: { summary: "false" },
@@ -73,9 +76,8 @@ export default {
       },
     },
     filterHandler: {
-      if: { arg: "bindFilteroption", truthy: true },
-      control: { type: "function" },
-      description: "過濾功能操作函式",
+      control: false,
+      description: "過濾函式，綁定在 trigger `<input>` 的 input 事件，`this` 為 `<input>`",
       table: {
         category: "bindFilteroption",
         defaultValue: { summary: "null" },
@@ -83,53 +85,77 @@ export default {
       },
     },
     changeHandler: {
-      control: { type: "function" },
-      description: "作為change事件函式來綁定",
+      control: false,
+      description: "綁定在 `<select>` 的 change 事件，`this` 為 `<select>`",
       table: {
-        // type: { required: true },
         defaultValue: { summary: "null" },
         type: { summary: "function" },
       },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
-  args: {},
+  args: {
+    target: "example_select",
+    trigger: example_selectOptions,
+    filter: false,
+    filterHandler: filterItem,
+    changeHandler: fn(),
+  },
 };
 
-const example_selectOptions = [
-  { value: "1", text: "近1年交易" },
-  { value: "2", text: "近2年交易" },
-  { value: "3", text: "近3年交易" },
-  { value: "4", text: "近4年交易" },
-  { value: "5", text: "近5年交易" },
-  { value: "0", text: "交易時間不拘", selected: true }, //0827配合調整
-];
+export const defaultSelect = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const input = canvasElement.querySelector(".select-input");
+    const select = canvasElement.querySelector("select");
 
-function filtItem() {
-  let inputValue = this.value;
-  let ownli = this.parentNode.parentNode.querySelectorAll(".select-item li");
-  ownli.forEach((li) => {
-    li.textContent.includes(inputValue)
-      ? li.classList.remove("hidden")
-      : li.classList.add("hidden");
-  });
-}
+    await expect(input.value).toBe("交易時間不拘");
+    await expect(select.value).toBe("0");
 
-function changeHandler() {
-  let valueObj = this.value;
-  console.log(valueObj);
-}
-// More on writing stories with args: https://storybook.js.org/docs/writing-stories/args
-export const defaultDropdown = {
+    await userEvent.click(input);
+    await userEvent.click(canvas.getByText("近2年交易", { selector: "li" }));
+    await expect(input.value).toBe("近2年交易");
+    await expect(select.value).toBe("2");
+    await expect(args.changeHandler).toHaveBeenCalled();
+
+    //還原
+    await userEvent.click(input);
+    await userEvent.click(canvas.getByText("交易時間不拘", { selector: "li" }));
+    await waitFor(() => expect(select.value).toBe("0"));
+  },
+};
+
+export const WithFilter = {
   args: {
-    target: "example_dropdown",
-    trigger: example_selectOptions,
-    bindFilteroption: {
-      filter: false, filterHandler: filtItem
-    },
-    filter: false,
-    filterHandler: filtItem,
-    changeHandler: changeHandler
+    target: "filter_select",
+    filter: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvasElement.querySelector(".select-input");
+    const visibleItems = () =>
+      [...canvasElement.querySelectorAll(".select-item li")].filter(
+        (li) => !li.classList.contains("hidden")
+      );
+
+    await userEvent.click(input);
+    await userEvent.clear(input);
+    await userEvent.type(input, "3");
+    await expect(visibleItems().map((li) => li.textContent)).toEqual(["近3年交易"]);
+
+    //還原：清空過濾文字並選回預設項目
+    await userEvent.clear(input);
+    await expect(visibleItems()).toHaveLength(6);
+    await userEvent.click(canvas.getByText("交易時間不拘", { selector: "li" }));
+    await waitFor(() => expect(input.value).toBe("交易時間不拘"));
+  },
+};
+
+export const FromExistingDom = {
+  args: {
+    target: "dom_select",
+    trigger: ".select-input",
+  },
+  parameters: {
+    controls: { exclude: ["target", "trigger"] },
   },
 };

@@ -10,7 +10,7 @@ import {
 <Meta isTemplate title="How to use Slider" />
 
 <Title />
-適用 : 圖層清單、透明度、數值選擇；可以搭配其他元件如 Checkbox 來使用
+適用 : 圖層清單、透明度、數值選擇；可以搭配其他元件如 Checkbox 來使用；繼承自 `BaseComponent`。
 
 <Primary />
 
@@ -22,24 +22,26 @@ import {
 
 # Usage API
 
-初始化 Slider 元件，帶入參數 `parentDOM` 及 `options` 物件，並設定內部屬性。
+初始化 Slider 元件，帶入參數 `element` 及 `options` 物件，並設定內部屬性。
 (兩參數皆為可選值，若沒有帶入則會套用內部預設值)
 
 ```javascript
-new Slider(parentDOM, (options = {}));
+new Slider(element, options = {});
+new Slider(options = {}); // 不帶 element 時會自動建立 <div>
 ```
 
 >### parameters 參數設定
-- <span className="sb-unstyled font-black">parentDOM</span>
+- <span className="sb-unstyled font-black">element</span>
   <span className="sb-unstyled data-type element">HTMLElement</span>  
+  作為 Slider **根節點**使用（不是外層容器）：元件會在這個節點加上 `.slider` class，並把 thumb、bar 放進去。
   ```html
-  <!--  要放入的container -->
   <div id="slider_1"></div>
   ```  
   <br/>
   ```javascript
-  const sliderParent = document.getElementById("slider_1");
-  const sliderInstance = new Slider(sliderParent, {initValue: 79});
+  const sliderEl = document.getElementById("slider_1");
+  const sliderInstance = new Slider(sliderEl, { initValue: 79 });
+  // sliderInstance.el === sliderEl
   ```  
   <br/>
 
@@ -49,18 +51,34 @@ new Slider(parentDOM, (options = {}));
 
   ```javascript
   const sliderOptions = {
-    min:1,
-    max:100,
-    initValue:0,
-    step:1,
-    range:false,
-    theme:'var(--color-primary-500)',
-    thumbImg:null,
-    classes:['slider'],
-    handler:null,
-    disabled:false
-  }
+    min: 0,
+    max: 100,
+    initValue: 0,
+    step: 1,
+    input: false,   // 尚未實作
+    range: false,
+    theme: "var(--color-primary-500)",
+    thumbImg: null,
+    classes: ["slider"],
+    handlers: null, // (value) => {}
+    disabled: false,
+  };
   ```
+
+<div className="sb-unstyled note-msg">
+  <span>value 的計算方式</span>
+  <p>value 一律以 0–100（佔 Slider 寬度的百分比）計算，`step` 也以百分比為單位；`min`／`max` 只是限制可拖曳的範圍，不會改變刻度（例如 `max: 200` 仍只能到 100，`min: 20` 代表左側 20% 拖不到）。</p>
+</div>
+
+<div className="sb-unstyled alert-msg">
+  <span>handlers 觸發時機</span>
+  <p>
+    - 點擊 bar、拖曳 thumb 時觸發；以 `.setValue()` 從外部改值時**不會**觸發。<br/>
+    - 目前事件會被綁定兩次，每次操作 `handlers` 會被呼叫兩次；每呼叫一次 `.setDisabled(false)` 也會再多綁一組。<br/>
+    - range 模式只能拖曳 thumb 改值；點擊 bar 不會改變 value，但仍會呼叫 `handlers`。
+  </p>
+</div>
+
 <br />
 
 > ### properties 內部屬性
@@ -74,10 +92,13 @@ new Slider(parentDOM, (options = {}));
     </tr>
   </thead>
   <tbody>
-    <tr><td className="font-bold">options</td><td>該 Slider 元件的 options 參數設定</td></tr>
-    <tr><td className="font-bold">childrens</td><td>指向該 Slider 元件的兩個子元件 [ `Sliderbar`, `SliderThumb`] (禁止從外部更改子元件設定)</td></tr>
-    <tr><td className="font-bold">thumb</td><td>指向 `SliderThumb` 子元件</td></tr>
-    <tr><td className="font-bold">bar</td><td>指向 `SliderBar` 子元件</td></tr>
+    <tr><td className="font-bold">UItype</td><td>"Slider"</td></tr>
+    <tr><td className="font-bold">options</td><td>合併預設值後的 options 參數設定</td></tr>
+    <tr><td className="font-bold">disabled</td><td>目前是否為 disabled</td></tr>
+    <tr><td className="font-bold">childrens</td><td>放進根節點的子節點（DOM 元素）：一般為 `[thumb.el, bar.el]`，range 時為 `[thumb[0].el, thumb[1].el, bar.el]`（禁止從外部更改）</td></tr>
+    <tr><td className="font-bold">thumb</td><td>`SliderThumb` 子元件；range 時為兩個 `SliderThumb` 的陣列</td></tr>
+    <tr><td className="font-bold">bar</td><td>`SliderBar` 子元件</td></tr>
+    <tr><td className="font-bold">handlers</td><td>`options.handlers`（有傳入時才存在）</td></tr>
   </tbody>
 </table>
 </div>  
@@ -97,43 +118,43 @@ new Slider(parentDOM, (options = {}));
     </thead>
     <tbody>
       <tr><td>`.el`</td><td>回傳該元件渲染的 DOM 節點元素</td><td>`BaseComponent`</td></tr>
-      <tr><td>`.getValue()`</td><td>回傳該元件的 slider 數值</td></tr>
-      <tr><td>`.setValue(val)`</td><td>傳入要設定的 slider 數值，如果是 range-type 則傳入 `[ startVal, endVal ]`</td></tr>
-      <tr><td>`.changeTheme(HEXstring)`</td><td>更改主題色</td></tr>
-      <tr><td>`.setDisabled(boolean)`</td><td>更改顯示/操作與否</td></tr>
-
+      <tr><td>`.getValue()`</td><td>回傳該元件的 slider 數值</td><td></td></tr>
+      <tr><td>`.setValue(val)`</td><td>傳入要設定的 slider 數值，如果是 range-type 則傳入 `[ startVal, endVal ]`</td><td></td></tr>
+      <tr><td>`.getTheme()`</td><td>回傳目前主題色</td><td></td></tr>
+      <tr><td>`.changeTheme(color)`</td><td>更改主題色</td><td></td></tr>
+      <tr><td>`.setDisabled(boolean)`</td><td>更改顯示/操作與否</td><td></td></tr>
     </tbody>
   </table>
 </div>
 
   <span className="sb-unstyled methods">.el</span>
    - **Returns**  
-   回傳主元件的DOM節點(HTMLElement) - `<input/>`  
+   回傳主元件的DOM節點(HTMLElement) - `<div class="slider">`  
   ``` javascript
-    let sliderElem = Slider.el; // return an DOM HTMLElement
+  let sliderElem = sliderInstance.el; // return an DOM HTMLElement
   ```
   <span className="sb-unstyled methods">.getValue()</span>  
     - **Returns**  
     回傳該元件的 slider 數值，如果是range則會回傳一個陣列
   ``` javascript
-    let value = Slider.getValue(); // 30
+  let value = sliderInstance.getValue(); // 30
   ```
   <span className="sb-unstyled methods">.setValue(val)</span>
    - **Parameters**  
-  傳入數值更改value值，如果是range則傳入一陣列
+  傳入數值（0–100）更改value值，如果是range則傳入一陣列；不會經過 min/max/step 檢查，也不會觸發 `handlers`
   ``` javascript
-    Slider.setValue(45);
-  console.log(Slider.getValue()); // 45
+  sliderInstance.setValue(45);
+  console.log(sliderInstance.getValue()); // 45
   ```
-  <span className="sb-unstyled methods">.changeTheme(HEX)</span>
+  <span className="sb-unstyled methods">.changeTheme(color)</span>
    - **Parameters**  
-    參數可以放入任一HEX色碼，用來改變主題色
+    參數可以放入 HEX 色碼或 CSS variable，用來改變主題色
   ``` javascript
-    Slider.changeTheme("#878787");
+  sliderInstance.changeTheme("#878787");
   ```
   <span className="sb-unstyled methods">.setDisabled(boolean)</span>
    - **Parameters**  
-  傳入boolean值更改disabled狀態
+  傳入boolean值更改disabled狀態；disabled 時主題色會改為灰色，恢復時回到 `options.theme`（未設定則為預設主題色）
   ``` javascript
-    Slider.setDisabled(true); //Slider will become disabled
+  sliderInstance.setDisabled(true); //Slider will become disabled
   ```

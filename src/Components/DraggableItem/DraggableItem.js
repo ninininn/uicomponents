@@ -3,7 +3,7 @@ import Sortable from 'sortablejs/modular/sortable.complete.esm.js';
 
 export class DraggableItem extends BaseComponent {
   constructor(elem, config = {}) {
-    super(elem, config.theme | 'var(--color-primary-200)');
+    super(elem, config.theme || 'var(--color-primary-200)');
     // const patchedEvents = this._wrapEvents(config);
     this.UItype = "DraggableItem";
     this.sortable = Sortable.create(this._elem, { ...this._config, ...config });

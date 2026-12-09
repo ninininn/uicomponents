@@ -1,10 +1,21 @@
-import { fn } from 'storybook/test';
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from 'storybook/actions';
+import { fn, expect, waitFor } from "storybook/test";
 
-import { createSlider } from './SliderStory.js';
-import '../Slider.css';
-import SliderAPIdoc from './SliderAPIdoc.mdx';
+import { createSlider } from "./SliderStory.js";
+import "../Slider.css";
+import SliderAPIdoc from "./SliderAPIdoc.mdx";
+
+//在 bar 上指定百分比位置觸發 pointerdown
+const pointAt = (canvasElement, percent) => {
+  const bar = canvasElement.querySelector(".slider-bar");
+  const rect = canvasElement.querySelector(".slider").getBoundingClientRect();
+  bar.dispatchEvent(
+    new PointerEvent("pointerdown", {
+      bubbles: true,
+      clientX: rect.left + (rect.width * percent) / 100,
+      clientY: rect.top,
+    })
+  );
+};
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 export default {
@@ -19,62 +30,71 @@ export default {
       page: SliderAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    // return `<div>${label}</div>`;
-    let container = document.createElement("div");
-    container.classList.add("w-70");
-    let slider = createSlider({ ...args });
-    container.appendChild(slider.el);
-    return container;
-  },
+  render: (args) => createSlider(args),
   argTypes: {
     handlers: {
-      action: "callback",
-      control: "function",
-      description: "callback function，可以取用 slider value",
+      control: false,
+      description:
+        "callback function，參數為目前 value（range 時為陣列）；點擊 bar 或拖曳 thumb 時觸發（目前每次會被呼叫兩次）",
       table: {
         category: "options parameter",
-
         defaultValue: { summary: "null" },
         type: { summary: "function" },
       },
     },
     initValue: {
-      control: "number",
-      description: "初始值，如果有開啟range功能則傳入Array",
+      control: "object",
+      description:
+        "初始值（0–100）；range 時傳入陣列 `[start, end]`，只傳數字時為 `[initValue, max]`",
       table: {
         category: "options parameter",
-
         defaultValue: { summary: "0" },
         type: { summary: "number | array" },
       },
     },
     range: {
       control: "boolean",
-      description: "控制雙向slider功能",
+      description: "控制雙向slider功能（range 時只能拖曳 thumb，點擊 bar 不會改變 value）",
       table: {
         category: "options parameter",
         defaultValue: { summary: "false" },
         type: { summary: "boolean" },
       },
     },
-    thumbImg: {
-      control: { type: "file" },
-      description: "客製thumb圖示，可以放入圖片路徑來使用",
+    min: {
+      control: "number",
+      description: "可拖曳的最小值。value 以 0–100（寬度百分比）計算，min 只限制下限",
       table: {
         category: "options parameter",
-        defaultValue: { summary: "null" },
-        type: { summary: "/path-to-img.png" },
+        defaultValue: { summary: "0" },
+        type: { summary: "number" },
+      },
+    },
+    max: {
+      control: "number",
+      description: "可拖曳的最大值（超過 100 沒有作用）",
+      table: {
+        category: "options parameter",
+        defaultValue: { summary: "100" },
+        type: { summary: "number" },
       },
     },
     step: {
-      control: { type: "number" },
+      control: "number",
+      description: "間隔（以百分比計算）",
       table: {
         category: "options parameter",
         defaultValue: { summary: "1" },
         type: { summary: "number" },
+      },
+    },
+    thumbImg: {
+      control: "text",
+      description: "客製thumb圖示，可以放入圖片路徑來使用",
+      table: {
+        category: "options parameter",
+        defaultValue: { summary: "null" },
+        type: { summary: "string" },
       },
     },
     theme: {
@@ -83,17 +103,32 @@ export default {
       table: {
         category: "options parameter",
         subcategory: "Inherits BaseComponent",
-        defaultValue: { summary: "var(--color-yellow-500)" },
+        defaultValue: { summary: "var(--color-primary-500)" },
         type: { summary: "string" },
       },
     },
-    min: { control: { type: "number" }, table: { category: "options parameter" } },
-    max: { control: { type: "number" }, table: { category: "options parameter" } },
+    classes: {
+      control: "object",
+      description: "加在根節點上的 class",
+      table: {
+        category: "options parameter",
+        defaultValue: { summary: '["slider"]' },
+        type: { summary: "array" },
+      },
+    },
     disabled: {
       control: "boolean",
-      // type: { required: true },
       description:
-        "是否為disabled狀態，可以搭配Checkbox元件(傳入checked值)使用",
+        "是否為disabled狀態（主題色改為灰色並移除操作），可以搭配Checkbox元件(傳入checked值)使用",
+      table: {
+        category: "options parameter",
+        defaultValue: { summary: "false" },
+        type: { summary: "boolean" },
+      },
+    },
+    input: {
+      control: false,
+      description: "是否顯示輸入框（**尚未實作**）",
       table: {
         category: "options parameter",
         defaultValue: { summary: "false" },
@@ -101,8 +136,7 @@ export default {
       },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  args: { handlers: action("getValue") },
+  args: { handlers: fn() },
 };
 
 // More on writing stories with args: https://storybook.js.org/docs/writing-stories/args
@@ -112,9 +146,21 @@ export const defaultSlider = {
     range: false,
     step: 1,
     disabled: false,
-    theme: '#8bd7bb',
-    min: 1,
-    max: 100
+    theme: "#8bd7bb",
+    min: 0,
+    max: 100,
+  },
+  play: async ({ canvasElement, args }) => {
+    const status = canvasElement.querySelector("p");
+    await expect(status.textContent).toBe("value：30");
+
+    pointAt(canvasElement, 50);
+    await waitFor(() => expect(status.textContent).toBe("value：50"));
+    await expect(args.handlers).toHaveBeenLastCalledWith(50);
+
+    //還原
+    pointAt(canvasElement, 30);
+    await waitFor(() => expect(status.textContent).toBe("value：30"));
   },
 };
 export const customSlider = {
@@ -123,10 +169,10 @@ export const customSlider = {
     range: false,
     step: 1,
     disabled: false,
-    theme: '#8bd7bb',
-    min: 1,
+    theme: "#8bd7bb",
+    min: 0,
     max: 100,
-    thumbImg: '/sticker.png'
+    thumbImg: "/sticker.png",
   },
 };
 export const rangeSlider = {
@@ -135,8 +181,8 @@ export const rangeSlider = {
     range: true,
     step: 1,
     disabled: false,
-    theme: '#8bd7bb',
-    min: 1,
+    theme: "#8bd7bb",
+    min: 0,
     max: 100,
   },
 };

@@ -1,6 +1,4 @@
-import { fn, expect } from "storybook/test";
-// import { withActions } from 'storybook/actions/decorator';
-import { action } from "storybook/actions";
+import { fn } from "storybook/test";
 
 import { createNotification } from './NotificationStory';
 import "../Notification.css";
@@ -20,22 +18,15 @@ export default {
       page: NotificationAPIdoc,
     },
   },
-  // decorators: [withActions],
-  render: ({ ...args }) => {
-    // You can either use a function to create DOM elements or use a plain html string!
-    let instance = createNotification({ ...args });
-    return instance;
-
-  },
+  render: ({ ...args }) => createNotification({ ...args }),
   argTypes: {
     type: {
       control: "select",
       options: ["toast", "modal", "popover", "msg"],
-      type: { required: true },
-      description: "呼叫方法name",
+      description: "要呼叫的靜態方法；此範例也會把同名的 `type` 放進 options（toast 需要 `type: \"toast\"` 才不會出現確認/取消按鈕）",
       table: {
         category: "method",
-        defaultValue: { summary: "msg" },
+        defaultValue: { summary: "modal（options.type 未設定時）" },
         type: { summary: "string" },
       },
     },
@@ -47,7 +38,7 @@ export default {
       table: {
         category: "method's parameters",
         subcategory: "private property",
-        defaultValue: { summary: "static" },
+        defaultValue: { summary: "accent" },
         type: { summary: "string" },
       },
     },
@@ -55,7 +46,7 @@ export default {
       control: "select",
       options: ["static", "dynamic"],
       if: { arg: "type", eq: "modal" },
-      description: "背景遮罩類型",
+      description: "背景遮罩類型：static 點擊背景不會關閉、dynamic 點擊背景會關閉",
       table: {
         category: "method's parameters",
         subcategory: "private property",
@@ -66,22 +57,22 @@ export default {
     backdropClasses: {
       control: "text",
       if: { arg: "type", eq: "modal" },
-      description: "背景遮罩關閉類型",
+      description: "背景遮罩的額外 class（會接在 `backdrop` class 之後）",
       table: {
         category: "method's parameters",
         subcategory: "private property",
-        defaultValue: { summary: "static" },
+        defaultValue: { summary: '""' },
         type: { summary: "string" },
       },
     },
     closable: {
       control: "boolean",
       if: { arg: "type", eq: "modal" },
-      description: "背景遮罩關閉類型",
+      description: "是否可以按 `esc` 鍵關閉 modal",
       table: {
         category: "method's parameters",
         subcategory: "private property",
-        defaultValue: { summary: "true" },
+        defaultValue: { summary: "false" },
         type: { summary: "boolean" },
       },
     },
@@ -93,7 +84,7 @@ export default {
       table: {
         category: "method's parameters",
         subcategory: "private property",
-        defaultValue: { summary: "hover" },
+        defaultValue: { summary: "click" },
         type: { summary: "string" },
       },
     },
@@ -122,7 +113,7 @@ export default {
     theme: {
       control: "select",
       options: ["light", "dark"],
-      description: "通知視窗的尺寸大小",
+      description: "主題色系",
       table: {
         category: "method's parameters",
         defaultValue: { summary: "light" },
@@ -131,18 +122,17 @@ export default {
     },
     maxWidth: {
       control: "text",
-      description: "通知視窗的最大尺寸",
+      description: "通知視窗的最大寬度（CSS 值）",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "auto" },
+        defaultValue: { summary: "null" },
         type: { summary: "string" },
       },
     },
 
     area: {
-      control: "array",
-      // type: { required: true },
-      description: "通知視窗的尺寸大小",
+      control: "object",
+      description: "通知視窗的尺寸 `[寬, 高]`（CSS 值）",
       table: {
         category: "method's parameters",
         defaultValue: { summary: "[auto, auto]" },
@@ -152,55 +142,53 @@ export default {
     icon: {
       control: "select",
       options: ["confirm", "error", "notice", "lock", "download"],
-      // type: { required: true },
-      description: "視窗icon圖示",
+      description: "視窗icon圖示（讀取 `notify-icons/<icon>.svg`；toast 也會依此設定配色）",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "notice" },
-        type: { summary: "null" },
+        defaultValue: { summary: "undefined（不顯示）" },
+        type: { summary: "string" },
       },
     },
     msgContent: {
       control: "text",
-      description: "訊息內容",
+      description: "訊息內容（以純文字顯示）",
       table: {
         category: "method's parameters",
+        defaultValue: { summary: "null" },
         type: { summary: "string" },
       },
     },
     customContent: {
-      control: "string",
-      description: "自訂訊息innerHTML結構",
+      control: "text",
+      description: "自訂內容：HTMLElement 或 HTML 字串（以 innerHTML 寫入，請勿放入未經處理的使用者輸入）",
       table: {
         category: "method's parameters",
-        type: { summary: "string" },
+        defaultValue: { summary: "null" },
+        type: { summary: "string | HTMLElement" },
       },
     },
     msgTitle: {
       control: "text",
-      description: "通知視窗標題文字，如果不需要標題可以傳入空字串或是false",
+      description: "通知視窗標題文字，如果不需要標題可以傳入空字串或是 \"false\"",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "-" },
+        defaultValue: { summary: "通知" },
         type: { summary: "string" },
       },
     },
     classes: {
-      control: { type: "array" },
-      description: "自定義class，每個class以tailwindcss property放入",
+      control: "object",
+      description: "自定義class陣列（modal、msg 設定 placement 時會保留）",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: ".notify-container" },
+        defaultValue: { summary: "[]" },
         type: { summary: "array" },
       },
     },
     placement: {
       control: { type: "select" },
-      options: ["right-bottom", "right-top", "left-bottom", "left-top", "center-bottom", "center-top", "center", "custom"],
-      mapping: {
-        "custom": ["180px", "80px"]
-      },
-      description: "彈出位置",
+      options: ["right-bottom", "right-top", "left-bottom", "left-top", "center-bottom", "center-top", "center"],
+      description: "彈出位置（popover 不適用，位置由 flowbite 依 trigger 決定）",
       table: {
         category: "method's parameters",
         defaultValue: { summary: "center" },
@@ -209,47 +197,43 @@ export default {
     },
     confirm: {
       control: { type: "text" },
-      description: "確認按鈕文字及callback函式(此處僅提供設定按鈕文字)",
+      description: "確認按鈕：文字字串，或 `[文字, callback]`（此處僅提供設定按鈕文字）；toast 不顯示",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "確定" },
-        type: { summary: "array" },
+        defaultValue: { summary: '["確認", null]' },
+        type: { summary: "string | array" },
       },
     },
     cancel: {
       control: { type: "text" },
-      description: "取消按鈕文字及callback函式(此處僅提供設定按鈕文字)",
+      description: "取消按鈕：文字字串，或 `[文字, callback]`（此處僅提供設定按鈕文字）；toast 不顯示",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "取消" },
-        type: { summary: "array" },
+        defaultValue: { summary: '["取消", null]' },
+        type: { summary: "string | array" },
       },
     },
     btnList: {
-      control: { type: "array" },
-      description: "除了確認及取消以外的按鈕；text:按鈕文字|classes:樣式class陣列|handler:click-handler function",
+      control: "object",
+      description: "除了確認及取消以外的按鈕 `[{ text, classes, icon, handler(e, config) }]`",
       table: {
         category: "method's parameters",
-        defaultValue: { summary: "null" },
+        defaultValue: { summary: "[]" },
         type: { summary: "array" },
       },
     },
     handler: {
-      action: "click",
-      control: "function",
-      description: "點擊觸發元素後的callback函式",
+      control: false,
+      description: "綁定在 trigger 上的 click 事件；每次呼叫靜態方法都會再綁定一次（modal 未傳 trigger 時不綁定）",
       table: {
-        // type: { required: true },
         category: "method's parameters",
         defaultValue: { summary: "null" },
         type: { summary: "function" },
       },
     },
   },
-  // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
-  // 預設args
   args: {
-    // handlers: action("change"),
+    handler: fn(),
     type: "msg",
     theme: "light",
     maxWidth: "auto",
@@ -270,7 +254,7 @@ export default {
     backdropClasses: "bg-gray-500/50",
     closable: false,
     //popover private
-    triggerType: "hover",
+    triggerType: "click",
     offset: 10,
     //msg private
     countdown: 1000,
@@ -286,11 +270,6 @@ export const Toast = {
     customContent: `<div>...customDiv</div>`,
     maxWidth: "360px",
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
 };
 export const Modal = {
   args: {
@@ -312,31 +291,15 @@ export const Modal = {
       { icon: "sticker.png", text: "查看更多", classes: ["btn-secondary", "outline-btn"] },
     ]
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
 };
 export const Popover = {
   args: {
     type: "popover",
-    placement: "top",
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
 };
 export const Msg = {
   args: {
     type: "msg",
     placement: "left-top",
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
 };
