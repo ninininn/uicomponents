@@ -11,8 +11,8 @@ import {
 <Meta isTemplate title="How to use Table" />
 
 <Title />
-常見表格資料表，可以載入資料並更新Table畫面 (此頁面測試用API來源 : [公開API
-(https://jsonplaceholder.typicode.com/todos)](https://jsonplaceholder.typicode.com/todos))
+常見表格資料表，可以載入資料並更新Table畫面；繼承自 `BaseComponent`，內部使用 `Checkbox`、`Pagination` 元件。
+(此頁面測試用資料來源 : [內政部戶政司開放資料 API](https://www.ris.gov.tw/rs-opendata/api/v1/datastore/ODRP032/106)，點擊「create Table」後建立表格)
 
 <Primary />
 
@@ -26,39 +26,61 @@ Table 元件由多個子元件所組成，但其餘子元件之設定在使用�
 
 # Usage API
 
-使用`new`關鍵字初始化一個`Table`元件，並帶入`config`設定參數。
+使用`new`關鍵字初始化一個`Table`元件，帶入`config`設定參數及資料陣列。
 
 ```javascript
-let table = new Table(config);
+let table = new Table(config, dataArr);
 ```
 
 > ### parameters 參數設定
 
 - <span className="sb-unstyled font-black">config</span>
 <span className="sb-unstyled data-type">object</span>  
-各屬性的型別及說明可參考上方**Controls區塊**，各類別的私有屬性則可以參考**子類別**區塊的各個說明，此處僅列出共同設定的屬性。
+以下為內部預設值（`cols` 為必填）：
   ```javascript
     const initConfig = {
-      id: "table_A",                                 //tableId
-      name: "測試用表格",                             //自定義table名稱
-      limits: 20,                                    //單頁顯示筆數限制
-      container: ".table-test-target",               //要放入的DOM元素(容器)
-      cols:cols,                                     //欄位設定
-      tools: true,                                   //是否顯示工具列
-      selection: "checkbox",                         //是否開啟勾選列
-      classes: ["table-container"],                  //自定義class
-      complete: complete,                            //渲染完成後要執行的fn
-      error: error,                                  //渲染失敗執行的fn
-      handler: handler,                              //渲染時執行的fn(非同步)
+      id: "",                                         //<table> 的 id
+      name: "defaultTable",                           //自定義table名稱(目前未使用)
+      limits: 25,                                     //單頁顯示筆數
+      container: null,                                //要放入的容器(selector 或 HTMLElement)
+      cols: [],                                       //欄位設定(必填)
+      tools: ["group", "exports", "print", "search"], //工具列，false 為不顯示
+      selection: "checkbox",                          //勾選列
+      classes: ["table-container"],                   //表格外層容器 class
+      theme: "var(--color-primary-500)",              //主題色
+      controlPage: undefined,                         //是否顯示「每頁顯示 N 條」選單
+      emptyText: "No data available",                 //沒有資料時顯示的文字
     };
-  ```  
+  ```
+  <div className="sb-unstyled alert-msg">
+    <span>使用限制</span>
+    <p>
+      - `container`：工具列、表格與分頁都會放進這個容器；沒有指定（或找不到）時會放進一個未掛載的 `<div>`，畫面上不會出現。<br/>
+      - `tools`：只能是陣列或 `false`，可用值為 `"group"`（欄位顯示切換）、`"exports"`（匯出 Excel）、`"print"`（列印）、`"search"`（關鍵字過濾）；傳 `true` 或自訂按鈕設定物件會報錯。<br/>
+      - `selection`：目前只支援 `"checkbox"`，其他值（包含 `false`）會報錯。<br/>
+      - `url`：目前**沒有作用**（未傳 `dataArr` 時資料會被設為空陣列，不會發出請求），請改用 `dataArr` 或 `.setData()` 帶入資料。
+    </p>
+  </div>
 <br/>
+
+- <span className="sb-unstyled font-black">dataArr</span>
+<span className="sb-unstyled data-type arr">Array</span>  
+資料物件陣列，每個物件的 key 對應 column 的 `field`。元件內部會包成 `{ index, data }`（`index` 從 1 開始，依原始順序編號）。
+  ```javascript
+  const dataArr = [
+    { id: 1, name: "蘋果", count: 10 },
+    { id: 2, name: "香蕉", count: 3 },
+  ];
+  const table = new Table({ container: "#table_box", cols }, dataArr);
+  ```
+<br/>
+
   - <span className="sb-unstyled font-black">column configuration</span>
     ```javascript
     const cols = [
-      {field:'id', title:'ID', sort:true, fixed:true},
-      {field:'name', title:'名稱', sort:false, fixed:false},
-      {field:'count', title:'數量', sort:true, fixed:false},
+      { field: "id", title: "ID", sort: true },
+      { field: "name", title: "名稱" },
+      { field: "count", title: "數量", sort: "descending", align: "right" },
     ];
     ```
     <br/>
@@ -71,7 +93,6 @@ let table = new Table(config);
             <td>default</td>
             <td>type</td>
             <td>descriptions</td>
-            <td>options</td>
           </tr>
         </thead>
         <tbody>
@@ -79,7 +100,7 @@ let table = new Table(config);
             <td className="font-bold text-center">field</td>
             <td className="text-center">-</td>
             <td className="text-center">string</td>
-            <td>欄位屬性/特徵</td>
+            <td>對應資料物件的 key</td>
           </tr>
           <tr>
             <td className="font-bold text-center">title</td>
@@ -89,68 +110,71 @@ let table = new Table(config);
           </tr>
           <tr>
             <td className="font-bold text-center">sort</td>
-            <td className="text-center">asc</td>
-            <td className="text-center">string / boolean</td>
-            <td>是否有排序功能，`false`關閉排序功能，`true`預設為 asc(升冪)、desc(降冪)</td>
-            <td>`false`關閉排序功能 / asc(升冪) / desc(降冪)</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">fixed</td>
-            <td className="text-center">false</td>
-            <td className="text-center">boolean</td>
-            <td>是否固定該欄</td>
+            <td className="text-center">undefined</td>
+            <td className="text-center">boolean / string / function</td>
+            <td>
+              有設定時點擊表頭可排序，依序切換 ascending → descending → none（none 回到原始順序）。
+              `true` 從未排序開始；`"ascending"`／`"descending"` 只設定表頭的初始狀態，不會預先排序資料。
+              傳入 function 目前尚未套用（每次點擊都以升冪排序）。
+            </td>
           </tr>
           <tr>
             <td className="font-bold text-center">align</td>
             <td className="text-center">left</td>
             <td className="text-center">string</td>
-            <td>欄位對齊位置</td>
-            <td> left / center / right</td>
+            <td>欄位對齊位置：left / center / right</td>
           </tr>
           <tr>
             <td className="font-bold text-center">template</td>
             <td className="text-center">-</td>
             <td className="text-center">function</td>
-            <td>自訂義tablecell的渲染函式</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">print</td>
-            <td className="text-center">`true`</td>
-            <td className="text-center">boolean</td>
-            <td>列印是否要顯示</td>
+            <td>
+              自訂 cell 內容：`function (value) {"{ this._elem.appendChild(...) }"}`，`this._elem` 為該 `<td>`；
+              參數為該欄的值，若值為空則傳入整列 `{"{ index, data }"}`
+            </td>
           </tr>
           <tr>
             <td className="font-bold text-center">visible</td>
             <td className="text-center">`true`</td>
             <td className="text-center">boolean</td>
-            <td>控制該欄顯示與否</td>
+            <td>控制該欄顯示與否（可由工具列的 group 切換）</td>
           </tr>
           <tr>
-            <td className="font-bold text-center">rowspan</td>
-            <td className="text-center">-</td>
-            <td className="text-center">number</td>
-            <td>控制合併列數量</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">colspan</td>
-            <td className="text-center">-</td>
-            <td className="text-center">number</td>
-            <td>控制合併欄數量</td>
+            <td className="font-bold text-center">print</td>
+            <td className="text-center">`true`</td>
+            <td className="text-center">boolean</td>
+            <td>列印／匯出時是否包含此欄</td>
           </tr>
           <tr>
             <td className="font-bold text-center">minWidth</td>
             <td className="text-center">`undefined`</td>
             <td className="text-center">number</td>
-            <td>最小寬度(單位為px)</td>
+            <td>表頭最小寬度(單位為px)</td>
           </tr>
           <tr>
             <td className="font-bold text-center">maxWidth</td>
             <td className="text-center">`undefined`</td>
             <td className="text-center">number</td>
-            <td>最大寬度(單位為px)</td>
+            <td>表頭最大寬度(單位為px)</td>
+          </tr>
+          <tr>
+            <td className="font-bold text-center">resize</td>
+            <td className="text-center">`undefined`</td>
+            <td className="text-center">boolean</td>
+            <td>在表頭加入 `.table-resizer` 節點（目前尚無拖曳調整寬度功能）</td>
+          </tr>
+          <tr>
+            <td className="font-bold text-center">fixed</td>
+            <td className="text-center">false</td>
+            <td className="text-center">boolean</td>
+            <td>固定該欄（**尚未實作**）</td>
           </tr>
         </tbody>
       </table>
+    </div>
+    <div className="sb-unstyled note-msg">
+      <span>cell 顯示</span>
+      <p>欄位值為 falsy（`0`、`""`、`null`…）時不會顯示文字，需要時請用 `template` 自行渲染。</p>
     </div>
 <br />
 
@@ -173,33 +197,25 @@ let table = new Table(config);
         <td className="font-bold">UItype</td>
         <td>Table</td>
         <td>string</td>
-        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+        <td>代表該元件名稱</td>
       </tr>
       <tr>
         <td className="font-bold">id</td>
         <td>`-`</td>
         <td>string</td>
-        <td>Table ID</td>
+        <td>Table ID（`config.id`）</td>
       </tr>
       <tr>
-        <td className="font-bold">_tableRows</td>
-        <td>[]</td>
-        <td>array</td>
-        <td>多個`TableRow`元件</td>
+        <td className="font-bold">config</td>
+        <td>-</td>
+        <td>object</td>
+        <td>getter：合併預設值後的設定</td>
       </tr>
       <tr>
-        <td className="font-bold">_tableHeader</td>
-        <td>`TableHeader`</td>
-        <td>Object</td>
-        <td>
-          `TableHeader`元件
-        </td>
-      </tr>
-      <tr>
-        <td className="font-bold">tableBody</td>
-        <td>`<tbody>`</td>
-        <td>`HTMLElement`</td>
-        <td>`<tbody>`主體DOM</td>
+        <td className="font-bold">el</td>
+        <td>`<div class="table-container">`</td>
+        <td>HTMLElement</td>
+        <td>表格外層容器（getter，繼承自 `BaseComponent`）</td>
       </tr>
       <tr>
         <td className="font-bold">table</td>
@@ -208,16 +224,46 @@ let table = new Table(config);
         <td>`<table>` 元素</td>
       </tr>
       <tr>
+        <td className="font-bold">tableHeader</td>
+        <td>`TableHeader`</td>
+        <td>Object</td>
+        <td>`TableHeader`子元件</td>
+      </tr>
+      <tr>
+        <td className="font-bold">tableBody</td>
+        <td>`<tbody>`</td>
+        <td>HTMLElement</td>
+        <td>`<tbody>`主體DOM</td>
+      </tr>
+      <tr>
+        <td className="font-bold">tools</td>
+        <td>`<div class="table-tools">`</td>
+        <td>HTMLElement</td>
+        <td>工具列節點（有設定 tools 時才存在）</td>
+      </tr>
+      <tr>
         <td className="font-bold">data</td>
         <td>[]</td>
         <td>array</td>
-        <td>呼叫API後取回的資料陣列</td>
+        <td>getter：目前顯示的資料（經過排序／搜尋），每筆為 `{"{ index, data }"}`</td>
       </tr>
       <tr>
         <td className="font-bold">dataCounts</td>
         <td>0</td>
         <td>number</td>
-        <td>資料總筆數</td>
+        <td>目前資料筆數</td>
+      </tr>
+      <tr>
+        <td className="font-bold">selectedRows</td>
+        <td>{"{}"}</td>
+        <td>object</td>
+        <td>勾選紀錄，key 為 row 的 `index`、value 為 boolean</td>
+      </tr>
+      <tr>
+        <td className="font-bold">skeleton</td>
+        <td>`Skeleton`</td>
+        <td>Object</td>
+        <td>載入中顯示的骨架元件</td>
       </tr>
       <tr>
         <td className="font-bold">_pagination</td>
@@ -244,76 +290,92 @@ let table = new Table(config);
     </thead>
     <tbody>
       <tr>
-        <td>`.setSelected(rowIndex)`</td>
-        <td>設定預設勾選列</td>
-      </tr>
-      <tr>
         <td>`.setData(dataArr)`</td>
-        <td>放入資料重新渲染</td>
+        <td>放入資料重新渲染，回傳 table 本身；`dataArr` 需為 `{"{ index, data }"}` 格式（例如 `.getFiltedRows()` 的結果）</td>
       </tr>
       <tr>
-        <td>`.on(callbackFn)`</td>
-        <td>指定點擊row觸發的函式</td>
+        <td>`.setSelected(index)`</td>
+        <td>勾選指定 `index` 的列，回傳 table 本身</td>
       </tr>
       <tr>
-        <td>`.setSize(width,height)`</td>
-        <td>設定表格尺寸</td>
-      </tr>
-      <tr>
-        <td>`.reload()`</td>
-        <td>重新呼叫API抓資料</td>
-      </tr>
-      <tr>
-        <td>`.getTableData()`</td>
-        <td>取得表格所有資料</td>
-      </tr>
-      <tr>
-        <td>`.getRowData(index)`</td>
-        <td>取得指定列資料</td>
-      </tr>
-      <tr>
-        <td>`.getSelectedRows()`</td>
-        <td>取得表格內所有選取的Row</td>
-      </tr>
-      <tr>
-        <td>`.getCurrentData(pageNum)`</td>
-        <td>取得當前頁rows的data資料</td>
-      </tr>
-      <tr>
-        <td>`.getCurrentPage()`</td>
-        <td>取得當前頁碼</td>
-      </tr>
-      <tr>
-        <td>`.checkPageSelected()`</td>
-        <td>檢查當頁全部rows是否全選</td>
-      </tr>
-      <tr>
-        <td>`.selectedFullPage(pageNum)`</td>
-        <td>全選當前頁所有列</td>
-      </tr>
-      <tr>
-        <td>`.getFiltedRows(fn)`</td>
-        <td>取得指定過濾條件data</td>
-      </tr>
-      <tr>
-        <td>`.searchInFilter(keyWord)`</td>
-        <td>關鍵字過濾</td>
+        <td>`.selectedFullPage(pageNum, selected = true)`</td>
+        <td>設定指定頁所有列的勾選紀錄（不會更新畫面），回傳 table 本身</td>
       </tr>
       <tr>
         <td>`.clearSelected()`</td>
         <td>清除所有選取狀態</td>
       </tr>
       <tr>
-        <td>`.el`</td>
-        <td>取得table DOM節點</td>
+        <td>`.getSelectedRows()`</td>
+        <td>取得選取的列，回傳 `{"[{ index, data }]"}`</td>
       </tr>
       <tr>
-        <td>`.setTheme()`</td>
-        <td>設定主題色</td>
+        <td>`.checkPageSelected()`</td>
+        <td>檢查當頁全部rows是否全選，回傳 boolean</td>
+      </tr>
+      <tr>
+        <td>`.on(callbackFn)`</td>
+        <td>指定點擊row觸發的函式，`this` 為該列的資料物件</td>
+      </tr>
+      <tr>
+        <td>`.getRowData(index)`</td>
+        <td>取得指定 `index` 的列，回傳 `{"{ index, data }"}`</td>
+      </tr>
+      <tr>
+        <td>`.getCurrentData(pageNum)`</td>
+        <td>取得指定頁（預設當前頁）的資料</td>
+      </tr>
+      <tr>
+        <td>`.getCurrentPage()`</td>
+        <td>取得當前頁碼</td>
+      </tr>
+      <tr>
+        <td>`.getFiltedRows(fn)`</td>
+        <td>以 `fn(rowData)` 過濾原始資料，回傳 `{"[{ index, data }]"}`</td>
+      </tr>
+      <tr>
+        <td>`.searchInFilter(keyWord)`</td>
+        <td>以關鍵字過濾原始資料並重新渲染；空字串時還原全部資料</td>
+      </tr>
+      <tr>
+        <td>`.setSize(width, height)`</td>
+        <td>設定表格外層容器尺寸（數字，單位 px）；`height` 未傳時會寫入無效值，請一併傳入</td>
+      </tr>
+      <tr>
+        <td>`.restoreUIstate()`</td>
+        <td>依 `selectedRows` 更新畫面上的勾選狀態</td>
+      </tr>
+      <tr>
+        <td>`.pullData(url)`</td>
+        <td>`fetch(url)` 並回傳 Response（async）</td>
+      </tr>
+      <tr>
+        <td>`.getTableData()`</td>
+        <td>目前沒有回傳值（沒有資料時只會在 console 輸出錯誤）；請改用 `.data`</td>
       </tr>
     </tbody>
   </table>
 </div>
+
+<div className="sb-unstyled alert-msg">
+  <span>排序／搜尋後的選取</span>
+  <p>`.getSelectedRows()`、`.selectedFullPage()` 以資料在目前陣列中的位置比對勾選紀錄，而勾選紀錄以 row 的原始 `index` 儲存；排序或搜尋後，取得的選取資料（以及匯出／列印選取列）可能與畫面上勾選的列不一致。</p>
+</div>
+
+```javascript
+const table = new Table({ container: "#table_box", cols, tools: false }, dataArr);
+
+table.on(function () {
+  console.log("點擊的列資料:", this); // { id: 1, name: "蘋果", count: 10 }
+});
+
+table.setSelected(1);
+table.getSelectedRows(); // [{ index: 1, data: { id: 1, ... } }]
+
+table.searchInFilter("蘋果");
+table.setData(table.getFiltedRows((row) => row.count > 5));
+```
+
 ---
 # 子元件
 
@@ -336,19 +398,19 @@ let table = new Table(config);
         <td className="font-bold text-center">UItype</td>
         <td className="text-center">TableHeader</td>
         <td className="text-center">string</td>
-        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+        <td>代表該元件名稱</td>
       </tr>
       <tr>
         <td className="font-bold text-center">cols</td>
         <td className="text-center">-</td>
-        <td className="text-center">string</td>
-        <td>各欄位設定陣列(= cols 傳入參數)</td>
+        <td className="text-center">array</td>
+        <td>各欄位設定陣列(= cols 傳入參數，已合併預設值)</td>
       </tr>
       <tr>
         <td className="font-bold text-center">selection</td>
-        <td className="text-center">checkbox</td>
-        <td className="text-center">string</td>
-        <td>勾選功能，可用 checkbox / radio，其餘視為靜態 table</td>
+        <td className="text-center">`Checkbox`</td>
+        <td className="text-center">Object</td>
+        <td>表頭的全選 `Checkbox` 元件，勾選時會選取當前頁所有列</td>
       </tr>
     </tbody>
   </table>

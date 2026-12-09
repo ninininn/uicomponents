@@ -24,6 +24,7 @@ var defaultTableConfig = {
   cols: [],
   selection: "checkbox",
   tools: ["group", "exports", "print", "search"],
+  theme: "var(--color-primary-500)",
 };
 
 var defaultColumnConfig = {
@@ -51,7 +52,7 @@ export class Table extends BaseComponent {
       Object.assign({}, defaultColumnConfig, col)
     );
 
-    super(tableContainer, (options.theme = "var(--color-primary-500)"));
+    super(tableContainer, options.theme || defaultTableConfig.theme);
     this.UItype = "Table";
     this.id = options.id;
     this._config = Object.assign({}, defaultTableConfig, options);
