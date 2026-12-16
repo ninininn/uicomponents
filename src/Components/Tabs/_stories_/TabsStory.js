@@ -11,7 +11,6 @@ export const createTabs = ({
   title,
   content,
   active,
-  handler,
 }) => {
   let parent = document.createElement("div");
   parent.className = "mx-auto grid place-items-center";

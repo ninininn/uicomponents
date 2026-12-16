@@ -8,17 +8,16 @@ import {
   Unstyled,
 } from "@storybook/addon-docs/blocks";
 
-<Meta isTemplate title="How to use Table" />
+<Meta isTemplate title="How to use Tabs" />
 
 <Title />
-常見表格資料表，可以載入資料並更新Table畫面 (此頁面測試用API來源 : [公開API
-(https://jsonplaceholder.typicode.com/todos)](https://jsonplaceholder.typicode.com/todos))
+適用 : 頁籤切換；點擊 tab 標題時切換顯示對應的 panel 內容。
 
 <Primary />
 
 # Controls
 
-Table 元件由多個子元件所組成，但其餘子元件之設定在使用時都不會直接操作到，所以僅示意`config`參數。
+`configurations` 分類為初始化時傳入的 `config` 參數；`tabs configurations` 分類為單一 tab 物件的屬性，此處只用範例中的第 2 個 tab 示意（Tab 1、Tab 3 固定）。
 
 <Controls />
 
@@ -26,127 +25,110 @@ Table 元件由多個子元件所組成，但其餘子元件之設定在使用�
 
 # Usage API
 
-使用`new`關鍵字初始化一個`Table`元件，並帶入`config`設定參數。
+使用`new`關鍵字初始化一個`Tabs`元件，帶入 `config` 設定參數與 `tabs` 頁籤陣列，再把 `.el` 放進畫面。
 
 ```javascript
-let table = new Table(config);
+const tabs = new Tabs(config, tabs);
+container.appendChild(tabs.el);
 ```
 
 > ### parameters 參數設定
 
 - <span className="sb-unstyled font-black">config</span>
-<span className="sb-unstyled data-type">object</span>  
-各屬性的型別及說明可參考上方**Controls區塊**，各類別的私有屬性則可以參考**子類別**區塊的各個說明，此處僅列出共同設定的屬性。
+  <span className="sb-unstyled data-type">object</span>
+
+  各屬性的型別及說明可參考上方**Controls區塊**
+
   ```javascript
-    const initConfig = {
-      id: "table_A",                                 //tableId
-      name: "測試用表格",                             //自定義table名稱
-      limits: 20,                                    //單頁顯示筆數限制
-      container: ".table-test-target",               //要放入的DOM元素(容器)
-      cols:cols,                                     //欄位設定
-      tools: true,                                   //是否顯示工具列
-      selection: "checkbox",                         //是否開啟勾選列
-      classes: ["table-container"],                  //自定義class
-      complete: complete,                            //渲染完成後要執行的fn
-      error: error,                                  //渲染失敗執行的fn
-      handler: handler,                              //渲染時執行的fn(非同步)
-    };
-  ```  
-<br/>
-  - <span className="sb-unstyled font-black">column configuration</span>
-    ```javascript
-    const cols = [
-      {field:'id', title:'ID', sort:true, fixed:true},
-      {field:'name', title:'名稱', sort:false, fixed:false},
-      {field:'count', title:'數量', sort:true, fixed:false},
-    ];
-    ```
-    <br/>
-    每個 column <span className="sb-unstyled data-type">object</span> 都可以設定以下屬性 :  
-    <div className="sb-unstyled table-container">
-      <table className="sb-unstyled table-content">
-        <thead>
-          <tr className="text-center">
-            <td>property</td>
-            <td>default</td>
-            <td>type</td>
-            <td>descriptions</td>
-            <td>options</td>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="font-bold text-center">field</td>
-            <td className="text-center">-</td>
-            <td className="text-center">string</td>
-            <td>欄位屬性/特徵</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">title</td>
-            <td className="text-center">-</td>
-            <td className="text-center">string</td>
-            <td>欄位文字</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">sort</td>
-            <td className="text-center">asc</td>
-            <td className="text-center">string / boolean</td>
-            <td>是否有排序功能，`false`關閉排序功能，asc(升冪)、desc(降冪)</td>
-            <td>`false`關閉排序功能 / asc(升冪) / desc(降冪)</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">fixed</td>
-            <td className="text-center">false</td>
-            <td className="text-center">boolean</td>
-            <td>是否固定該欄</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">align</td>
-            <td className="text-center">left</td>
-            <td className="text-center">string</td>
-            <td>欄位對齊位置</td>
-            <td> left / center / right</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">template</td>
-            <td className="text-center">-</td>
-            <td className="text-center">function</td>
-            <td>自訂義tablecell的渲染函式</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">print</td>
-            <td className="text-center">true</td>
-            <td className="text-center">boolean</td>
-            <td>列印是否要顯示</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">visible</td>
-            <td className="text-center">`true`</td>
-            <td className="text-center">boolean</td>
-            <td>控制該欄顯示與否</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">rowspan</td>
-            <td className="text-center">-</td>
-            <td className="text-center">number</td>
-            <td>控制合併列數量</td>
-          </tr>
-          <tr>
-            <td className="font-bold text-center">colspan</td>
-            <td className="text-center">-</td>
-            <td className="text-center">number</td>
-            <td>控制合併欄數量</td>
-          </tr>
-        </tbody>
-      </table>
+  // 以下為預設值
+  const config = {
+    orientation: "vertical", //排列方向：vertical | horizontal
+    placement: "top",        //tab list 位置：top | bottom | start | end
+    varient: "",             //保留欄位，目前沒有作用
+    theme: "var(--color-primary-500)", //主題色，寫入根元素的 --theme
+  };
+  ```
+  <br />
+  <div className="sb-unstyled note-msg">
+    <span>orientation 與 placement 說明 : </span>
+    <p>**vertical**：tab list 與 panel 上下排列，tab 標題橫向並排；`placement` 為 top / start 時 tab list 在上方，bottom / end 時在下方。</p>
+    <p>**horizontal**：tab list 與 panel 左右排列，tab 標題直向堆疊；`placement` 為 start / top 時 tab list 在左側，end / bottom 時在右側。</p>
+  </div>
+  <br />
+
+- <span className="sb-unstyled font-black">tabs</span>
+  <span className="sb-unstyled data-type">array</span>
+
+  頁籤設定陣列，每個元素代表一組 tab 與 panel，陣列順序即顯示順序。
+
+  ```javascript
+  const tabs = [
+    { title: "Tab 1", content: "Content 1" },
+    { title: "Tab 2", content: document.createElement("div"), active: true },
+    { title: "Tab 3", content: "Content 3" },
+  ];
+  ```
+  <br />
+  每個 tab <span className="sb-unstyled data-type">object</span> 都可以設定以下屬性 :
+  <div className="sb-unstyled table-container">
+    <table className="sb-unstyled table-content">
+      <thead>
+        <tr className="text-center">
+          <td>property</td>
+          <td>default</td>
+          <td>type</td>
+          <td>descriptions</td>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className="font-bold text-center">title</td>
+          <td className="text-center">-</td>
+          <td className="text-center">string</td>
+          <td>tab 標題文字</td>
+        </tr>
+        <tr>
+          <td className="font-bold text-center">content</td>
+          <td className="text-center">-</td>
+          <td className="text-center">string / Node</td>
+          <td>panel 內容；DOM 節點（HTMLElement 等 Node）會直接放入 panel，其他值則以文字（`textContent`）顯示，未設定時為空白</td>
+        </tr>
+        <tr>
+          <td className="font-bold text-center">active</td>
+          <td className="text-center">false</td>
+          <td className="text-center">boolean</td>
+          <td>是否為預設顯示的 tab；有多個 `true` 時只取第一個，全部沒設定時預設顯示第 1 個</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <br />
+
+  ```html
+  <!-- 產生的 DOM 結構（vertical / top） -->
+  <div class="tabs flex-col" role="tablist" tabindex="0" aria-orientation="vertical" style="--theme: ...">
+    <div class="tab-list">
+      <button type="button" class="tab-item" role="tab" data-tabindex="1" aria-selected="true" data-tabselected>
+        <div class="pointer-events-none">Tab 1</div>
+      </button>
+      <button type="button" class="tab-item" role="tab" data-tabindex="2" aria-selected="false">
+        <div class="pointer-events-none">Tab 2</div>
+      </button>
     </div>
+    <div class="panel-container">
+      <div class="panel" role="tabpanel" data-panelindex="1">Content 1</div>
+      <div class="panel hidden" role="tabpanel" data-panelindex="2">Content 2</div>
+    </div>
+  </div>
+  ```
 <br />
 
 ---
 
-> ### prototype properties 原型屬性
+> ### properties 內部屬性
+> <span className="sb-unstyled data-type readonly">Read-only</span><span className="sb-unstyled">切換頁籤請使用 `setActiveTab()` 方法</span>
 
-<div className="sb-unstyled table-container">
+<div className="sb-unstyled table-container overflow-hidden">
   <table className="sb-unstyled table-content">
     <thead>
       <tr className="text-center">
@@ -159,66 +141,42 @@ let table = new Table(config);
     <tbody>
       <tr>
         <td className="font-bold">UItype</td>
-        <td>Table</td>
+        <td>Tabs</td>
         <td>string</td>
         <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
       </tr>
       <tr>
-        <td className="font-bold">id</td>
-        <td>`-`</td>
-        <td>string</td>
-        <td>Table ID</td>
+        <td className="font-bold">_config</td>
+        <td>`config`參數</td>
+        <td>object</td>
+        <td>預設值與傳入 `config` 合併後的設定</td>
       </tr>
       <tr>
-        <td className="font-bold">_tableRows</td>
+        <td className="font-bold">tablist</td>
         <td>[]</td>
         <td>array</td>
-        <td>多個`TableRow`元件</td>
+        <td>多個 [`TabItem`](#TabItem) 元件，依 `tabs` 陣列順序建立</td>
       </tr>
       <tr>
-        <td className="font-bold">_tableHeader</td>
-        <td>`TableHeader`</td>
+        <td className="font-bold">panel</td>
+        <td>`Panel`</td>
         <td>Object</td>
-        <td>
-          `TableHeader`元件
-        </td>
+        <td>[`Panel`](#Panel) 元件，包含所有 panel 節點</td>
       </tr>
       <tr>
-        <td className="font-bold">tableBody</td>
-        <td>`<tbody>`</td>
-        <td>`HTMLElement`</td>
-        <td>`<tbody>`主體DOM</td>
-      </tr>
-      <tr>
-        <td className="font-bold">table</td>
-        <td>`<table>`</td>
-        <td>HTMLElement</td>
-        <td>`<table>` 元素</td>
-      </tr>
-      <tr>
-        <td className="font-bold">data</td>
-        <td>[]</td>
-        <td>array</td>
-        <td>呼叫API後取回的資料陣列</td>
-      </tr>
-      <tr>
-        <td className="font-bold">dataCounts</td>
-        <td>0</td>
+        <td className="font-bold">activeTabIndex</td>
+        <td>1</td>
         <td>number</td>
-        <td>資料總筆數</td>
-      </tr>
-      <tr>
-        <td className="font-bold">_pagination</td>
-        <td>`Pagination`元件</td>
-        <td>Object</td>
-        <td>綁定的`Pagination`分頁元件</td>
+        <td>目前顯示中的 tab 序號（**從 1 開始**）</td>
       </tr>
     </tbody>
   </table>
 </div>
----
 
-> ### methods 控制方法
+<br />
+
+> ### methods 方法
+> 提供外部控制方法調整內部屬性值
 
 <p className="sb-unstyled font-bold text-yellow-500">Quick reference</p>
 
@@ -228,113 +186,82 @@ let table = new Table(config);
       <tr className="text-center">
         <td>methods</td>
         <td>descriptions</td>
+        <td>inherit</td>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td>`.setSelected(rowIndex)`</td>
-        <td>設定預設勾選列</td>
+        <td>`.el`（getter）</td>
+        <td>取得 Tabs 根節點 `<div class="tabs"/>`</td>
+        <td>`BaseComponent`</td>
       </tr>
       <tr>
-        <td>`.setData(dataArr)`</td>
-        <td>放入資料重新渲染</td>
+        <td>`.setActiveTab(index)`</td>
+        <td>切換顯示指定序號的 tab 與 panel</td>
+        <td></td>
       </tr>
       <tr>
-        <td>`.setSize(width,height)`</td>
-        <td>設定表格尺寸</td>
+        <td>`.setTheme(color)`</td>
+        <td>更改主題色</td>
+        <td>`BaseComponent`</td>
       </tr>
       <tr>
-        <td>`.reload()`</td>
-        <td>重新呼叫API抓資料</td>
-      </tr>
-      <tr>
-        <td>`.updateRow(index,data)`</td>
-        <td>更新指定列資料</td>
-      </tr>
-      <tr>
-        <td>`.getTableData()`</td>
-        <td>取得表格所有資料</td>
-      </tr>
-      <tr>
-        <td>`.getSelected()`</td>
-        <td>取得表格內所有選取的Row</td>
-      </tr>
-      <tr>
-        <td>`.exportTable()`</td>
-        <td>匯出成csv文件/pdf?</td>
-      </tr>
-      <tr>
-        <td>`.el`</td>
-        <td>取得table DOM節點</td>
-      </tr>
-      <tr>
-        <td>`.setTheme()`</td>
-        <td>設定主題色</td>
+        <td>`.destroy()`</td>
+        <td>移除元件綁定的事件</td>
+        <td>`BaseComponent`</td>
       </tr>
     </tbody>
   </table>
 </div>
---- # Pagination 元件
 
-<div className="sb-unstyled note-msg">
-  詳細說明可參考Pagination元件說明頁(尚未建置...)
-</div>
-- **properties 屬性**
+以下範例中的 `tabs` 為 `new Tabs(...)` 建立的 instance。
 
-    <div className="sb-unstyled table-container overflow-hidden">
-      <table className="sb-unstyled table-content">
-        <thead>
-          <tr className="text-center">
-            <td>property</td>
-            <td>default</td>
-            <td>type</td>
-            <td>descriptions</td>
-            <td>inherits</td>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td className="font-bold">UItype</td>
-            <td>Pagination</td>
-            <td>string</td>
-            <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-            <td>`BaseComponent`</td>
-          </tr>
-          <tr>
-            <td className="font-bold">currentPage</td>
-            <td>1</td>
-            <td>number</td>
-            <td>當前頁數</td>
-          </tr>
-          <tr>
-            <td className="font-bold">total</td>
-            <td>-</td>
-            <td>number</td>
-            <td>資料總數</td>
-          </tr>
-          <tr>
-            <td className="font-bold">pages</td>
-            <td>[]</td>
-            <td>array</td>
-            <td>全部頁數(page)</td>
-          </tr>
-          <tr>
-            <td className="font-bold">handler</td>
-            <td>-</td>
-            <td>function</td>
-            <td>點擊各頁籤要執行的function</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+<span className="sb-unstyled methods">.el</span>
+ - **Returns**
+ 回傳主元件的DOM節點(HTMLElement) - `<div class="tabs"/>`
+```javascript
+container.appendChild(tabs.el);
+```
 
-## <br />
+<span className="sb-unstyled methods">.setActiveTab(index)</span>
+ - **Parameters**
+ 傳入要顯示的 tab 序號（**從 1 開始**，number 或數字字串皆可）。會更新 `activeTabIndex`、各 tab 的 `aria-selected` / `data-tabselected`，並隱藏其他 panel（加上 `hidden` class）。
+
+<div className="sb-unstyled alert-msg">傳入不存在的序號（超出 1 ~ tab 數量，或不是整數）時不會切換，並在 console 顯示警告。</div>
+
+```javascript
+tabs.setActiveTab(2); //顯示第 2 個 tab
+```
+
+<span className="sb-unstyled methods">.setTheme(color)</span>
+ - **Parameters**
+ 傳入任一 CSS 色彩值（HEX、`var(--color-...)` 等），更新根元素的 `--theme`。
+
+```javascript
+tabs.setTheme("#8ecb28");
+```
+
+<span className="sb-unstyled methods">.destroy()</span>
+ 移除元件綁定的所有事件（tab 的點擊切換），不會移除 DOM 節點。
+
+```javascript
+tabs.destroy();
+tabs.el.remove();
+```
+
+---
 
 # 子元件
 
-<div className="sb-unstyled alert-msg">不會直接操作，僅列出參考用</div>
+<div className="sb-unstyled alert-msg">由 Tabs 內部建立，不會直接操作，僅列出參考用</div>
 <br />
-<h3 id="TableHeader">TableHeader</h3>- **properties 屬性**
+
+<h3 id="TabItem">TabItem</h3>
+
+單一 tab 標題按鈕，根元素為 `<button type="button" class="tab-item" role="tab"/>`；設定 `type="button"`，放在 `<form/>` 裡也不會觸發送出。
+
+- **properties 屬性**
+
 <div className="sb-unstyled table-container overflow-hidden">
   <table className="sb-unstyled table-content">
     <thead>
@@ -348,101 +275,79 @@ let table = new Table(config);
     <tbody>
       <tr>
         <td className="font-bold text-center">UItype</td>
-        <td className="text-center">TableHeader</td>
+        <td className="text-center">tab-item</td>
         <td className="text-center">string</td>
         <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
       </tr>
       <tr>
-        <td className="font-bold text-center">cols</td>
+        <td className="font-bold text-center">tabTitle</td>
         <td className="text-center">-</td>
         <td className="text-center">string</td>
-        <td>各欄位設定陣列(= cols 傳入參數)</td>
+        <td>tab 標題文字（= `title`）</td>
       </tr>
       <tr>
-        <td className="font-bold text-center">selection</td>
-        <td className="text-center">checkbox</td>
-        <td className="text-center">string</td>
-        <td>勾選功能，可用 checkbox / radio，其餘視為靜態 table</td>
+        <td className="font-bold text-center">tabIndex</td>
+        <td className="text-center">-</td>
+        <td className="text-center">number</td>
+        <td>tab 序號（從 1 開始），同時寫入按鈕的 `data-tabindex`</td>
+      </tr>
+      <tr>
+        <td className="font-bold text-center">panel</td>
+        <td className="text-center">-</td>
+        <td className="text-center">string / HTMLElement</td>
+        <td>對應的 panel 內容（= `content`）</td>
+      </tr>
+      <tr>
+        <td className="font-bold text-center">activeState</td>
+        <td className="text-center">false</td>
+        <td className="text-center">boolean</td>
+        <td>是否為選取狀態，`setActiveTab()` 時會更新</td>
       </tr>
     </tbody>
   </table>
 </div>
+
 <br />
----
-<h3 id="TableRow">TableRow</h3>
-
-- **properties 屬性**
-
-      <div className="sb-unstyled table-container overflow-hidden">
-        <table className="sb-unstyled table-content">
-          <thead>
-            <tr className="text-center">
-              <td>property</td>
-              <td>default</td>
-              <td>type</td>
-              <td>descriptions</td>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="font-bold text-center">UItype</td>
-              <td className="text-center">TableRow</td>
-              <td className="text-center">string</td>
-              <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">popover</td>
-              <td className="text-center">flowbite `Popover`物件</td>
-              <td className="text-center">object</td>
-              <td><span className="sb-unstyled data-type inherits">related to flowbite <a href="https://flowbite.com/docs/components/popover/" className="linkout">Popover</a></span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-  <br />
-
-- **options 參數可設定的私有屬性**
-  - `triggerType` 觸發動作類型，可以選擇hover|click|none
-  - `offset` 距離triggerElem的距離
-    <br />
 
 ---
 
-> <h3 id="TableCell">TableCell</h3>
+<h3 id="Panel">Panel</h3>
+
+所有 panel 的容器，根元素為 `<div class="panel-container"/>`，每個 panel 為 `<div class="panel" role="tabpanel"/>`。
 
 - **properties 屬性**
 
-      <div className="sb-unstyled table-container overflow-hidden">
-        <table className="sb-unstyled table-content">
-          <thead>
-            <tr className="text-center">
-              <td>property</td>
-              <td>default</td>
-              <td>type</td>
-              <td>descriptions</td>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="font-bold text-center">UItype</td>
-              <td className="text-center">TableCell</td>
-              <td className="text-center">string</td>
-              <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
-            </tr>
-            <tr>
-              <td className="font-bold text-center">dataValue</td>
-              <td className="text-center">-</td>
-              <td className="text-center">string/number</td>
-              <td>資料格的資料內容</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+<div className="sb-unstyled table-container overflow-hidden">
+  <table className="sb-unstyled table-content">
+    <thead>
+      <tr className="text-center">
+        <td>property</td>
+        <td>default</td>
+        <td>type</td>
+        <td>descriptions</td>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td className="font-bold text-center">UItype</td>
+        <td className="text-center">Panel</td>
+        <td className="text-center">string</td>
+        <td>繼承自`BaseComponent`的屬性，代表該元件名稱</td>
+      </tr>
+      <tr>
+        <td className="font-bold text-center">panels</td>
+        <td className="text-center">[]</td>
+        <td className="text-center">array</td>
+        <td>所有 panel 節點（HTMLElement），各自帶有從 1 開始的 `data-panelindex`</td>
+      </tr>
+      <tr>
+        <td className="font-bold text-center">contents</td>
+        <td className="text-center">[]</td>
+        <td className="text-center">array</td>
+        <td>所有 tab 的 `content` 陣列，與 `panels` 一對一對應</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
-  <br />
-
-- **options 參數可設定的私有屬性**
-  - `backdrop` 遮罩類型，可分為static|dynamic，是否可以點擊螢幕任一處關閉
-  - `backdropClasses` 遮罩classes
-  - `closable` 是否可以點擊鍵盤`esc`鍵關閉modal
+<br />

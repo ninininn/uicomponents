@@ -48,7 +48,7 @@ export default {
     },
     theme: {
       control: "color",
-      description: "表格色系",
+      description: "主題色系（寫入根元素的 --theme）",
       table: {
         category: "configurations",
         defaultValue: { summary: "var(--color-primary-500)" },
@@ -82,17 +82,6 @@ export default {
         type: { summary: "boolean" },
       },
     },
-    handler: {
-      action: "click",
-      control: "function",
-      description: "點擊觸發元素後的callback函式",
-      table: {
-        // type: { required: true },
-        category: "configurations",
-        defaultValue: { summary: "null" },
-        type: { summary: "function" },
-      },
-    },
   },
   // Use `fn` to spy on the onClick arg, which will appear in the actions panel once invoked: https://storybook.js.org/docs/essentials/actions#action-args
   // 預設args
@@ -117,9 +106,12 @@ export const Tabs = {
     content: "custom content 2",
     active: false,
   },
-  // play: async ({ args, canvas, userEvent }) => {
-  //   await userEvent.type(canvas.getByText('一般勾選框'), '勾選框');
-  //   await userEvent.click(canvas.getByLabelText('一般勾選框'));
-  //   await expect(args.handlers).toHaveBeenCalled();
-  // }
+  play: async ({ canvas, userEvent }) => {
+    // 點擊 Tab 3 後應切換為選取狀態，並只顯示對應的 panel
+    const tab3 = canvas.getByRole("tab", { name: "Tab 3" });
+    await userEvent.click(tab3);
+    await expect(tab3).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByText("Content 3")).not.toHaveClass("hidden");
+    await expect(canvas.getByText("Content 1")).toHaveClass("hidden");
+  },
 };

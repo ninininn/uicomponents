@@ -1,41 +1,43 @@
 import "./Tabs.css";
-import { defineTypeof } from "../../Utils/Utils";
-import { Dom, findElem } from "../../Utils/Dom";
+import { Dom } from "../../Utils/Dom";
 import { BaseComponent } from "../BaseCompo";
 
 var defaultTabsConfig = {
   orientation: 'vertical',//horizontal,vertical
   placement: 'top',//start,end,top,bottom
   varient: '',
-  theme: 'var(--color-theme-primary)'
+  theme: 'var(--color-primary-500)'
 };
 
 export class Tabs extends BaseComponent {
-  constructor(config, tabs) {
+  constructor(config = {}, tabs = []) {
     const tabsContainer = document.createElement('div');
     tabsContainer.classList.add('tabs');
     tabsContainer.setAttribute("role", "tablist");
-    tabsContainer.setAttribute("tabindex", "0 ");
-    super(tabsContainer, config.theme);
+    tabsContainer.setAttribute("tabindex", "0");
+    const mergedConfig = Object.assign({}, defaultTabsConfig, config);
+    super(tabsContainer, mergedConfig.theme);
     this.UItype = "Tabs";
-    this._config = Object.assign({}, defaultTabsConfig, config);
+    this._config = mergedConfig;
     this.tablist = tabs.map((tab, index) => new TabItem(tab, index));
-    this.panel = new Panel(tabs.reduce((acc, cur) => {
-      let result = cur.content;
-      return acc.concat(result);
-    }, []));
+    // 每個 tab 對應一個 panel（不用 concat，避免 content 為陣列時被攤平而錯位）
+    this.panel = new Panel(tabs.map((tab) => tab.content));
     this.activeTabIndex = this._checkActive(tabs);
     this._createTabs();
     this._bindEvent();
-    console.log(this);
   }
 
   _checkActive(tabs) {
     let activeIndex = tabs.findIndex((tab) => tab.active);
     return activeIndex < 0 ? 1 : ++activeIndex;
   }
-  _createTabs() {
+
+  render() {
     Dom.setProp(this.el, '--theme', this._theme);
+  }
+
+  _createTabs() {
+    this.render();
     const isVertical = this._config.orientation === 'vertical';
     const isFront = this._config.placement === 'start' || this._config.placement === 'top';
 
@@ -62,21 +64,24 @@ export class Tabs extends BaseComponent {
   }
 
   _bindEvent() {
-    function switchPanel(e) {
-      const target = e.target;
-      if (target.role === 'tab') {
-        const activeIndex = target.dataset.tabindex;
-        this.setActiveTab(activeIndex);
+    this.onevent(this.el, "click", (e) => {
+      const tab = e.target.closest('[role="tab"]');
+      if (tab && this.el.contains(tab)) {
+        this.setActiveTab(tab.dataset.tabindex);
       }
-    }
-    this.el.addEventListener("click", switchPanel.bind(this));
+    });
   }
 
   setActiveTab(index) {
-    this.activeTabIndex = index;
+    const tabIndex = Number(index);
+    if (!Number.isInteger(tabIndex) || tabIndex < 1 || tabIndex > this.tablist.length) {
+      console.warn(`Tabs：tab 序號 ${index} 不存在（範圍 1 ~ ${this.tablist.length}）`);
+      return;
+    }
+    this.activeTabIndex = tabIndex;
 
     this.tablist.forEach((tab) => {
-      const isSelected = tab.tabIndex == index;
+      const isSelected = tab.tabIndex === tabIndex;
       tab.activeState = isSelected;
       if (isSelected) {
         tab.el.dataset.tabselected = "";
@@ -88,12 +93,11 @@ export class Tabs extends BaseComponent {
     });
 
     this.panel.panels.forEach((panel) => {
-      const panelIndex = panel.dataset.panelindex;
-      if (index == panelIndex) {
+      const panelIndex = Number(panel.dataset.panelindex);
+      if (tabIndex === panelIndex) {
         panel.classList.remove("hidden");
       } else {
         panel.classList.add("hidden");
-
       }
     });
   }
@@ -102,12 +106,13 @@ export class Tabs extends BaseComponent {
 class TabItem extends BaseComponent {
   constructor({ title, content, active }, index) {
     const tab = document.createElement("button");
+    tab.type = "button";
     super(tab);
     this.UItype = "tab-item";
     this.tabTitle = title;
     this.tabIndex = ++index;
     this.panel = content;
-    this.activeState = active;
+    this.activeState = !!active;
     this._createTab();
   }
 
@@ -120,11 +125,6 @@ class TabItem extends BaseComponent {
     tabTitle.classList.add("pointer-events-none");
     tab.appendChild(tabTitle);
     tab.setAttribute("data-tabindex", this.tabIndex);
-
-    if (this.activeState) {
-      tab.setAttribute("aria-selected", "true");
-      tab.setAttribute("data-tabSelected", "");
-    }
     return tab;
   }
 }
@@ -133,15 +133,16 @@ class Panel extends BaseComponent {
   constructor(contentsArr) {
     const panelContainer = document.createElement("div");
     super(panelContainer);
+    this.UItype = "Panel";
     this.panels = contentsArr.map((content, index) => {
       let panel = document.createElement('div');
       panel.classList.add("panel");
       panel.setAttribute("role", "tabpanel");
       panel.setAttribute("data-panelindex", ++index);
-      if (content instanceof HTMLElement) {
+      if (content instanceof Node) {
         panel.appendChild(content);
       } else {
-        panel.textContent = content;
+        panel.textContent = content ?? "";
       }
       return panel;
     });

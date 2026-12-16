@@ -1,6 +1,16 @@
 # Changelog
 
 本專案的所有重要變更都會記錄在此檔案。
+## [2.0.1] - 2026-12-16
+
+### 修正
+
+- Tabs：未傳入 `theme` 時沒有套用預設主題色；預設值改為 `var(--color-primary-500)`（原本的 `--color-theme-primary` 變數不存在）。
+- Tabs：`content` 傳入陣列時不再被攤平成多個 panel 而造成 tab 與 panel 錯位；`content` 可傳入任何 DOM Node。
+- Tabs：`setActiveTab()` 會檢查序號範圍，超出範圍時不切換並顯示警告；`activeTabIndex` 一律為 number。
+- Tabs：實作 `render()`，`setTheme()` 現在可以更改主題色；點擊事件改用 `onevent()` 綁定，`destroy()` 可正確移除。
+- Tabs：tab 按鈕加上 `type="button"`，放在 `<form>` 內不會觸發送出；移除建構函式中的 `console.log`。
+
 ## [2.0.0] - 2026-12-07
 
 ### ⚠️ Breaking changes
