@@ -1,0 +1,15 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{n as t,o as n,r,t as i}from"./BaseCompo-Dty9CpKh.js";import"./Button-D7LVSb4t.js";var a;function o(){return(o=e((()=>{n(),t(),a=class extends i{constructor(e,t){let n=document.createElement(`button`);super(n),this.UItype=`Button`,this.options={...this.defaultOptions,...t},this.btnType=e,this.init()}get defaultOptions(){return{type:`button`,classes:[`btn`],text:`按鈕文字`,events:[]}}init(){this.render(),this.bindEvents()}render(){this.options.disabled&&(this.el.disabled=!0),r.addClass(this.el,this.options.classes),r.setText(this.el,this.options.text)}bindEvents(){}}})))()}var s,c,l,u;function d(){return(d=e((()=>{o(),s={filled:null,outline:`outline-btn`,text:`text-btn`},c={xs:`btn-xs`,sm:`btn-sm`,md:null,lg:`btn-lg`,xl:`btn-xl`},l={primary:`btn-primary`,secondary:`btn-secondary`,danger:`btn-danger`,success:`btn-success`},u=({label:e=`按鈕文字`,color:t=`primary`,variant:n=`filled`,size:r=`md`,disabled:i=!1})=>{let o=[`btn`,l[t],s[n],c[r]].filter(Boolean);return new a(`button`,{text:e,disabled:i,classes:o}).el}})))()}var f,p,m,h,g;function _(){return(_=e((()=>{d(),f={title:`Components/Button`,tags:[`autodocs`,`wip`],parameters:{docs:{description:{component:"**🚧 開發中（WIP）**：目前只支援 `text`、`classes`、`disabled`；`type`、`events` 尚未實作，且尚未從套件 export。樣式可直接在 `<button>` 加上 `.btn` 系列 class 使用。"}}},render:({...e})=>u({...e}),argTypes:{label:{control:`text`,description:`按鈕文字（對應 options.text）`,table:{defaultValue:{summary:`按鈕文字`},type:{summary:`string`}}},color:{control:{type:`select`},options:[`primary`,`secondary`,`danger`,`success`],description:"色系 class：`.btn-primary` / `.btn-secondary` / `.btn-danger` / `.btn-success`",table:{defaultValue:{summary:`primary`},type:{summary:`string`}}},variant:{control:{type:`select`},options:[`filled`,`outline`,`text`],description:"樣式 class：filled（無額外 class）/ `.outline-btn` / `.text-btn`",table:{defaultValue:{summary:`filled`},type:{summary:`string`}}},size:{control:{type:`select`},options:[`xs`,`sm`,`md`,`lg`,`xl`],description:"尺寸 class：`.btn-xs` / `.btn-sm` / md（無額外 class）/ `.btn-lg` / `.btn-xl`",table:{defaultValue:{summary:`md`},type:{summary:`string`}}},disabled:{control:`boolean`,description:`是否停用（對應 options.disabled）`,table:{defaultValue:{summary:`false`},type:{summary:`boolean`}}}},args:{label:`按鈕文字`,color:`primary`,variant:`filled`,size:`md`,disabled:!1}},p={args:{label:`Filled Button`}},m={args:{label:`Outline Button`,variant:`outline`}},h={args:{label:`Text Button`,variant:`text`}},g=[`Filled`,`Outline`,`Text`],p.parameters={...p.parameters,docs:{...p.parameters?.docs,source:{originalSource:`{
+  args: {
+    label: 'Filled Button'
+  }
+}`,...p.parameters?.docs?.source}}},m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`{
+  args: {
+    label: 'Outline Button',
+    variant: 'outline'
+  }
+}`,...m.parameters?.docs?.source}}},h.parameters={...h.parameters,docs:{...h.parameters?.docs,source:{originalSource:`{
+  args: {
+    label: 'Text Button',
+    variant: 'text'
+  }
+}`,...h.parameters?.docs?.source}}}})))()}_();export{p as Filled,m as Outline,h as Text,g as __namedExportsOrder,f as default};
